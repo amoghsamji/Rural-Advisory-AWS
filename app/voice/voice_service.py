@@ -1,6 +1,7 @@
 import logging
 import io
 import os
+import re
 from typing import Optional, Dict, Any
 from app.config import settings
 from app.ai.gemini_client import is_gemini_configured, transcribe_audio_gemini
@@ -57,6 +58,37 @@ def transcribe_audio(audio_bytes: bytes, source_language: str = "kannada") -> st
     logger.warning("Audio transcription failed or was empty for live user audio.")
     return ""
 
+# Characters a TTS engine would read aloud by name ("bust in silhouette", "check mark"), so they are dropped
+# before synthesis: emoji and pictographs, dingbats, misc symbols, box drawing, variation selectors, keycaps,
+# and emoji tag sequences. A zero-width joiner is removed only when it follows one of these (inside an emoji
+# sequence such as 🙋‍♀️); joiners inside words are kept because Kannada and Devanagari spelling needs them.
+_UNSPEAKABLE = re.compile(
+    "(?:["
+    "\U0001F000-\U0001FAFF"  # emoji, pictographs, flags, symbols & pictographs extended
+    "←-⇿"          # arrows (→ ↓ ↻)
+    "⌀-⏿"          # misc technical (⌛ ⏰)
+    "─-◿"          # box drawing, blocks, geometric shapes (━ ■ ▶)
+    "☀-➿"          # misc symbols and dingbats (✅ ✏ ✓ ⚠)
+    "⬀-⯿"          # misc symbols and arrows (⭐ ⬆)
+    "︎️"           # variation selectors
+    "⃣"                 # combining keycap
+    "\U000E0020-\U000E007F"  # emoji tag sequences
+    "]‍?)+"
+)
+# Markdown markers and list bullets that should not be spoken
+_MARKUP = re.compile(r"[*_`~#•|>]+")
+
+
+def speakable_text(text: str) -> str:
+    """Text as it should be spoken: no emoji, symbols or markdown, whitespace collapsed."""
+    if not text:
+        return ""
+    cleaned = _UNSPEAKABLE.sub(" ", text)
+    cleaned = _MARKUP.sub(" ", cleaned)
+    cleaned = re.sub(r"\s+([,.;:!?।])", r"\1", cleaned)  # no space left before punctuation
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
 # Amazon Polly neural voices cover Hindi and Indian English; other Indic languages use gTTS.
 POLLY_LANGUAGES = {"hi": "hi-IN", "en": "en-IN"}
 
@@ -89,6 +121,7 @@ def synthesize_speech(text: str, target_language: str = "kannada") -> Optional[b
     Synthesize text to speech audio bytes (MP3).
     Amazon Polly (neural) for Hindi and Indian English; gTTS for Kannada, Telugu, Marathi and the rest.
     """
+    text = speakable_text(text)
     if not text:
         return None
 
