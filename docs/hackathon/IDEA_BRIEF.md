@@ -4,43 +4,68 @@
 
 **Live prototype:** https://gnq1a11oqi.execute-api.ap-south-1.amazonaws.com/ · **Telegram bot:** https://t.me/Rural_Advisor_Bot · **Code:** https://github.com/amoghsamji/Rural-Advisory-AWS
 
+> **In one line:** a villager sends a voice note in their own language, and Gram Udyam Saathi turns their business idea into a bank-ready project report, matched to the government credit schemes they qualify for.
+
 ---
 
-## The problem
+## 1. The problem
 
-India has generous credit schemes for village businesses: PMEGP (up to 35% capital subsidy in rural areas), MUDRA collateral-free loans, and concessional State Channelizing Agency loans at 6.5–8%. The people they are meant for rarely get them.
+India funds village businesses generously on paper:
+- **PMEGP** gives a capital subsidy of up to **35%** to rural special-category applicants.
+- **MUDRA** gives collateral-free loans up to ₹20 lakh.
+- **National finance corporations** (NSFDC, NBCFDC, NSTFDC), lending through State Channelizing Agencies (SCAs), lend at **6.5–8%** a year.
 
-To apply, a dairy farmer, kirana owner, tailor or goat rearer needs a **Detailed Project Report (DPR)**: unit costs, a 5-year cash flow, EMI and a Debt Service Coverage Ratio (DSCR). These are written in formal English, prepared by chartered accountants or agents who charge for it, and judged against benchmarks (such as NABARD unit costs) that the applicant has never seen.
+The people these schemes are meant for rarely reach them. To apply, a dairy farmer, goat rearer or kirana owner needs a **Detailed Project Report (DPR)**: project cost against official unit costs, the loan structure, repayment terms and eligibility under each scheme. It's written in formal English and judged against benchmarks (such as NABARD unit costs) that the applicant has never seen.
 
 So they do one of two things:
-- pay an agent, often a large share of the subsidy, or
-- borrow from a money-lender at 36–60% a year.
+- **pay an agent** to prepare the paperwork, often a large share of the subsidy, or
+- **borrow from a money-lender** at **36–60%** a year.
 
-NSO's All-India Debt & Investment Survey (NSS 77th round) shows the gap. About a third (33.8%) of rural households' outstanding cash debt is still owed to non-institutional lenders. In Karnataka, 48.1% of rural households are in debt, against 35.0% nationally.
+The gap is measurable. NSO's All-India Debt & Investment Survey (NSS 77th round) found that **33.8%** of rural households' outstanding cash debt is still owed to non-institutional lenders. In Karnataka, **48.1%** of rural households are in debt, against 35.0% nationally.
 
-## Who it is for
+## 2. Who it is for
 
-- **Rural micro-entrepreneurs** starting or growing an allied-agriculture or village business: dairy, poultry, sheep and goat rearing, fisheries, beekeeping, sericulture, flour mills.
-- People who are comfortable with a phone and voice notes but **not with English forms**: Kannada, Hindi, Telugu, Marathi and English speakers.
-- **Field officers** at State Channelizing Agencies, who verify applications on the ground and today do it on paper.
+| User | What they need | What they have |
+|---|---|---|
+| **Rural micro-entrepreneurs**: dairy, poultry, sheep and goat rearing, fisheries, beekeeping, sericulture, flour mills, kirana | A scheme they qualify for, and a report a bank will accept | A phone and voice notes, often in Kannada, Hindi, Telugu or Marathi rather than English |
+| **SCA field officers** | Pre-checked applications they can verify on site and sanction | Paper files and manual checks today |
 
-## How it works
+Our first deployment targets **Karnataka**, because the official NABARD unit-cost booklet the engine uses (2026-27) is Karnataka's. The scheme rules (PMEGP, MUDRA, national corporations) are national.
 
-1. **Speak.** The user opens the Telegram bot, picks a language and sends a voice note or text, for example: "I want to start a 2-cow dairy in Belagavi for 2 lakh." The same flow also runs on WhatsApp as a feasibility pilot, ahead of a move to the official WhatsApp Business Platform.
-2. **Answer.** The bot asks only for what is missing (trade, district, project cost, age, social category) and never guesses a number.
-3. **Match.** A deterministic Python finance engine applies official scheme rules: PMEGP subsidy ceilings, SCA loan tiers (for example, the ₹1.25 lakh cap on micro-finance loans), margin money and moratoriums. It compares the user's cost to the **NABARD Unit Cost Booklet 2026-27** and flags anything far off.
-4. **Receive.** The bot sends back a **bank-ready DPR PDF** with a 5-year cash flow, EMI schedule and DSCR, plus a short spoken summary in the user's language.
-5. **Verify.** The application appears on a field-officer dashboard for geo-tagged inspection and sanction.
+## 3. How it works
 
-**The AI handles the conversation, never the money.** Amazon Bedrock understands free-form answers in five languages and writes the advice. Every rupee figure comes from tested code grounded in cited government sources, so the model cannot invent a subsidy or an EMI.
+1. **Speak.** The user opens the Telegram bot, picks one of five languages and sends a voice note, for example *"मैं बेलगावी में दो गायों की डेयरी शुरू करना चाहती हूँ"* (I want to start a two-cow dairy in Belagavi). The bot replies by voice too.
+2. **Answer.** Saathi asks only for what is still missing (project cost, age, social category, village or town, income, own money), a few related questions at a time. It never guesses a number, and it reads every detail back for the user to confirm.
+3. **Match.** A deterministic finance engine applies official scheme rules: PMEGP subsidy slabs, the national corporations' loan tiers and income limits, and MUDRA categories. It checks the cost against the **NABARD Karnataka Unit Cost Booklet 2026-27** and flags large deviations.
+4. **Receive.** The user gets a **DPR PDF** with their profile, the NABARD cost check, the concessional loan terms (amount, interest, instalments, moratorium), the other schemes they qualify for, and the **official source behind every number**. A spoken summary follows in their language.
+5. **Verify.** The application reaches the **SCA field-officer portal**. The officer reviews it, captures the site's GPS location during the visit, verifies the applicant's own contribution, and approves, sends back or rejects it. The applicant is notified in the chat.
 
-## Impact
+**AI for language, code for money.** The AI only understands what people say and writes the conversational replies. Every rupee comes from tested code and cited government sources. Where no official figure exists (for example a trade's expected income, needed for a 5-year cash flow), the report says *"not computed"* instead of inventing one.
 
-- **Cost:** removes the agent fee for preparing a DPR, which is often several thousand rupees or a cut of the subsidy.
-- **Access:** voice-first, in the user's language, on an app they already use. No forms and no English.
-- **Better loans:** a well-formed DPR with an official benchmark comparison is easier for a bank to sanction, which moves borrowers from money-lenders to 6.5–8% concessional credit.
-- **Faster sanction:** field officers get structured, pre-checked proposals instead of paper files.
+## 4. A real example (from the live system)
 
-## Why it matters to most people
+A 32-year-old woman from an OBC family in a Belagavi village wants a 2-cow dairy costing ₹2,29,000. Saathi:
+- confirms the cost matches the **NABARD unit cost** for 2 crossbred cows (₹2,29,000, booklet page 41)
+- finds an **NBCFDC loan** of ₹1,94,650 at 8% (27 quarterly instalments of ₹9,400)
+- finds a **PMEGP subsidy of ₹80,150** (35%, special category, rural)
+- finds that she is eligible for a collateral-free **MUDRA** (Kishore) loan
+- generates the DPR and archives it, encrypted, in Amazon S3
 
-Most Indians either run a small business, depend on someone who does, or know someone who borrowed at a ruinous rate because the formal route was too hard. Government money for these people already exists. Gram Udyam Saathi is the missing last mile: it turns that money into something a farmer can actually claim, by talking to them in their own language.
+## 5. Impact
+
+- **Cost:** removes the agent's fee for preparing a DPR.
+- **Access:** voice-first, in five Indian languages, inside an app people already use. No forms and no English.
+- **Cheaper credit:** a well-formed report with an official benchmark check is easier for a bank or SCA to sanction, which moves borrowers from 36–60% informal loans to 6.5–8% concessional credit and subsidies.
+- **Faster sanction:** officers receive structured, pre-checked proposals with a document checklist and GPS-tagged verification, instead of paper files.
+- **Trust:** every figure is traceable to a government source, so neither the applicant nor the officer has to take an AI's word for a number.
+
+## 6. Why most people should care
+
+Most Indians either run a small business, depend on someone who does, or know someone who borrowed at a ruinous rate because the formal route was too hard. The government money for these people already exists. Gram Udyam Saathi is the missing last mile: it turns that money into something a farmer can actually claim, by talking to them in their own language.
+
+## 7. What's next
+
+- **WhatsApp:** the same engine already runs over WhatsApp as a feasibility pilot. Next is the official WhatsApp Business Platform, since most rural users are on WhatsApp.
+- **More states:** add each state's NABARD unit-cost booklet and SCA rules.
+- **Income benchmarks:** add official income norms, so the DPR can include DSCR and a 5-year cash flow from sourced figures.
+- **Bank integration:** send the DPR straight to the lending branch or JanSamarth.
