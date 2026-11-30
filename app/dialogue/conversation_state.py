@@ -454,6 +454,13 @@ def _handle_user_turn(db, beneficiary, user_text: str, from_voice: bool = False)
     channel_name = "Telegram" if getattr(beneficiary, "primary_channel", "") == "telegram" else "WhatsApp"
     logger.info(f"[{channel_name}] Beneficiary {beneficiary.id[:8]} (state: {state}): '{text_clean}'")
 
+    # Voice mode: once the user sends a voice note, every later reply in this conversation is spoken too,
+    # including replies to typed messages and button taps. A reset (/start) clears it with the context.
+    if from_voice and not context.get("voice_mode"):
+        context["voice_mode"] = True
+        _save_context(db, beneficiary, context)
+    from_voice = from_voice or bool(context.get("voice_mode"))
+
     # 1. Reset / Restart / Language selection commands
     start_or_lang_cmds = [
         "/START", "START", "RESET", "RESTART", "CLEAR", "NEW",
@@ -1219,4 +1226,6 @@ def _handle_dpr_generation(db, beneficiary, context: Dict[str, Any]):
     )
 
     send_channel_text(beneficiary, confirmation_msg)
+    if context.get("voice_mode"):
+        _send_voice_audio_reply(beneficiary, confirmation_msg, lang)
 
