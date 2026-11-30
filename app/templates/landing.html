@@ -245,7 +245,13 @@
   .gps { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--forest-2); background: var(--leaf-soft); border-radius: 10px; padding: 10px 12px; }
 
   /* ---------- aws ---------- */
-  .aws { background: var(--paper); }
+  .aws { background: linear-gradient(180deg, #FFFFFF 0%, var(--paper) 100%); border-bottom: 1px solid var(--line); }
+  .aws .eyebrow { display: inline-flex; align-items: center; gap: 8px; }
+  .aws .eyebrow i { font-style: normal; background: #232F3E; color: #FF9900; font-weight: 700; font-size: 11px; padding: 3px 8px; border-radius: 6px; letter-spacing: .04em; }
+  .aws-head { display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; }
+  .aws-count { display: flex; gap: 28px; }
+  .aws-count div { font-size: 13px; color: var(--muted); line-height: 1.3; }
+  .aws-count b { display: block; font-family: var(--serif); font-size: 34px; font-weight: 600; color: var(--forest); letter-spacing: -0.02em; }
   .arch { margin-top: 48px; background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 32px; box-shadow: var(--shadow); }
   .arch-grid { display: grid; grid-template-columns: 200px 48px 1fr 48px 230px; align-items: center; }
   .lane { display: grid; gap: 14px; align-content: center; }
@@ -337,12 +343,12 @@
       <span>Gram Udyam <b>Saathi</b></span>
     </a>
     <nav class="nav-links" aria-label="Sections">
+      <a href="#aws">Built on AWS</a>
       <a href="#problem">Problem</a>
       <a href="#how">How it works</a>
       <a href="#example">Example</a>
       <a href="#schemes">Schemes</a>
       <a href="#officers">Officers</a>
-      <a href="#aws">AWS</a>
       <a href="/login">Officer login</a>
       <a class="btn btn-primary {{CTA_CLASS}}" href="{{TELEGRAM_LINK}}" target="_blank" rel="noopener">Try the bot</a>
     </nav>
@@ -368,7 +374,7 @@
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.2-8.3c.4-.4-.1-.6-.6-.2L6.1 13 1.2 11.5c-1-.3-1.1-1 .2-1.5L20.5 2.7c.9-.3 1.7.2 1.4 1.6z"/></svg>
           Open on Telegram
         </a>
-        <a class="btn btn-ghost" href="#example">See a real example ↓</a>
+        <a class="btn btn-ghost" href="#aws">See the AWS architecture ↓</a>
       </div>
       <div class="hero-proof">
         <div><b>5</b>languages, voice &amp; text</div>
@@ -411,6 +417,70 @@
           </div>
         </div>
       </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= AWS ================= -->
+<section class="aws" id="aws" aria-labelledby="aws-title">
+  <div class="wrap">
+    <div class="aws-head">
+      <div>
+        <p class="eyebrow"><i>AWS</i> Built on AWS</p>
+        <h2 id="aws-title">Running end to end on AWS, in Mumbai.</h2>
+        <p class="section-lede">AI, voice, compute, storage, secrets and logs, all in ap-south-1. One re-runnable script deploys the whole stack, with one IAM role and no stored keys.</p>
+      </div>
+      <div class="aws-count">
+        <div><b>8</b>AWS services</div>
+        <div><b>1</b>command deploy</div>
+        <div><b>0</b>stored keys</div>
+      </div>
+    </div>
+
+    <div class="arch reveal">
+      <div class="arch-grid">
+        <div class="lane actors">
+          <div class="actor"><div class="e">👩‍🌾</div><b>Entrepreneur</b><span>Telegram voice / text</span></div>
+          <div class="actor"><div class="e">🧑‍💼</div><b>Field officer</b><span>Browser</span>
+            <div class="svc apigw" style="margin-top:10px;text-align:left"><div class="mono c-net">API</div><div><b>API Gateway</b><span>HTTPS</span></div></div>
+          </div>
+        </div>
+        <div class="arrow"><svg viewBox="0 0 40 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 10h34M30 4l6 6-6 6"/></svg></div>
+        <div class="region">
+          <span class="region-label">AWS · ap-south-1</span>
+          <div class="ec2">
+            <div class="ec2-h"><div class="mono c-comp">EC2</div><div><b>Amazon EC2</b><span>t3.small · Docker · Elastic IP</span></div></div>
+            <div class="mods">
+              <div>FastAPI web app</div>
+              <div>Telegram worker</div>
+              <div>Finance engine</div>
+              <div>Qdrant RAG search</div>
+              <div>DPR PDF builder</div>
+              <div>Officer dashboard</div>
+            </div>
+          </div>
+          <div class="iam">🔐 One IAM instance role · least privilege · no access keys on disk</div>
+        </div>
+        <div class="arrow"><svg viewBox="0 0 40 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 10h34M30 4l6 6-6 6"/></svg></div>
+        <div class="lane">
+          <div class="svc"><div class="mono c-ai">BR</div><div><b>Amazon Bedrock</b><span>Nova Lite</span></div></div>
+          <div class="svc"><div class="mono c-voice">PO</div><div><b>Amazon Polly</b><span>Neural voice</span></div></div>
+          <div class="svc"><div class="mono c-store">S3</div><div><b>Amazon S3</b><span>DPR archive</span></div></div>
+          <div class="svc"><div class="mono c-sec">SSM</div><div><b>Parameter Store</b><span>Secrets</span></div></div>
+          <div class="svc"><div class="mono c-obs">CW</div><div><b>CloudWatch Logs</b><span>Live logs</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="aws-table">
+      <div class="svc reveal"><div class="mono c-ai">BR</div><div><b>Amazon Bedrock · Nova Lite</b><span>Understands answers in five languages, extracts details as JSON and writes the advice. Falls back automatically so the bot always answers.</span></div></div>
+      <div class="svc reveal"><div class="mono c-voice">PO</div><div><b>Amazon Polly · neural voice Kajal</b><span>Natural spoken replies in Hindi and Indian English, for users who prefer listening to reading.</span></div></div>
+      <div class="svc reveal"><div class="mono c-comp">EC2</div><div><b>Amazon EC2 + Elastic IP</b><span>Always-on host for the Telegram long-poll worker, the vector index and the web app. IMDSv2, encrypted gp3 disk.</span></div></div>
+      <div class="svc reveal"><div class="mono c-net">API</div><div><b>Amazon API Gateway</b><span>TLS-secured public endpoint for this site and the officer dashboard.</span></div></div>
+      <div class="svc reveal"><div class="mono c-store">S3</div><div><b>Amazon S3</b><span>Private, encrypted archive of every generated DPR. Public access blocked at bucket level.</span></div></div>
+      <div class="svc reveal"><div class="mono c-sec">SSM</div><div><b>Systems Manager</b><span>Parameter Store for secrets; Session Manager for shell access, so no SSH port is open.</span></div></div>
+      <div class="svc reveal"><div class="mono c-obs">CW</div><div><b>Amazon CloudWatch Logs</b><span>Container logs streamed to one log group for live debugging.</span></div></div>
+      <div class="svc reveal"><div class="mono" style="background:#DD344C">IAM</div><div><b>AWS IAM</b><span>One least-privilege instance role: Bedrock, Polly, one bucket, one SSM path, one log group.</span></div></div>
     </div>
   </div>
 </section>
@@ -696,61 +766,6 @@
       </div>
     </div>
     <p class="dash-note">Illustrative preview with sample data</p>
-    </div>
-  </div>
-</section>
-
-<!-- ================= AWS ================= -->
-<section class="aws" id="aws" aria-labelledby="aws-title">
-  <div class="wrap">
-    <p class="eyebrow">Built on AWS</p>
-    <h2 id="aws-title">Running in ap-south-1, Mumbai.</h2>
-    <p class="section-lede">One re-runnable script deploys the whole stack. One IAM role, no stored keys, and only HTTP and HTTPS exposed.</p>
-
-    <div class="arch reveal">
-      <div class="arch-grid">
-        <div class="lane actors">
-          <div class="actor"><div class="e">👩‍🌾</div><b>Entrepreneur</b><span>Telegram voice / text</span></div>
-          <div class="actor"><div class="e">🧑‍💼</div><b>Field officer</b><span>Browser</span>
-            <div class="svc apigw" style="margin-top:10px;text-align:left"><div class="mono c-net">API</div><div><b>API Gateway</b><span>HTTPS</span></div></div>
-          </div>
-        </div>
-        <div class="arrow"><svg viewBox="0 0 40 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 10h34M30 4l6 6-6 6"/></svg></div>
-        <div class="region">
-          <span class="region-label">AWS · ap-south-1</span>
-          <div class="ec2">
-            <div class="ec2-h"><div class="mono c-comp">EC2</div><div><b>Amazon EC2</b><span>t3.small · Docker · Elastic IP</span></div></div>
-            <div class="mods">
-              <div>FastAPI web app</div>
-              <div>Telegram worker</div>
-              <div>Finance engine</div>
-              <div>Qdrant RAG search</div>
-              <div>DPR PDF builder</div>
-              <div>Officer dashboard</div>
-            </div>
-          </div>
-          <div class="iam">🔐 One IAM instance role · least privilege · no access keys on disk</div>
-        </div>
-        <div class="arrow"><svg viewBox="0 0 40 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 10h34M30 4l6 6-6 6"/></svg></div>
-        <div class="lane">
-          <div class="svc"><div class="mono c-ai">BR</div><div><b>Amazon Bedrock</b><span>Nova Lite</span></div></div>
-          <div class="svc"><div class="mono c-voice">PO</div><div><b>Amazon Polly</b><span>Neural voice</span></div></div>
-          <div class="svc"><div class="mono c-store">S3</div><div><b>Amazon S3</b><span>DPR archive</span></div></div>
-          <div class="svc"><div class="mono c-sec">SSM</div><div><b>Parameter Store</b><span>Secrets</span></div></div>
-          <div class="svc"><div class="mono c-obs">CW</div><div><b>CloudWatch Logs</b><span>Live logs</span></div></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="aws-table">
-      <div class="svc reveal"><div class="mono c-ai">BR</div><div><b>Amazon Bedrock · Nova Lite</b><span>Understands answers in five languages, extracts details as JSON and writes the advice. Falls back automatically so the bot always answers.</span></div></div>
-      <div class="svc reveal"><div class="mono c-voice">PO</div><div><b>Amazon Polly · neural voice Kajal</b><span>Natural spoken replies in Hindi and Indian English, for users who prefer listening to reading.</span></div></div>
-      <div class="svc reveal"><div class="mono c-comp">EC2</div><div><b>Amazon EC2 + Elastic IP</b><span>Always-on host for the Telegram long-poll worker, the vector index and the web app. IMDSv2, encrypted gp3 disk.</span></div></div>
-      <div class="svc reveal"><div class="mono c-net">API</div><div><b>Amazon API Gateway</b><span>TLS-secured public endpoint for this site and the officer dashboard.</span></div></div>
-      <div class="svc reveal"><div class="mono c-store">S3</div><div><b>Amazon S3</b><span>Private, encrypted archive of every generated DPR. Public access blocked at bucket level.</span></div></div>
-      <div class="svc reveal"><div class="mono c-sec">SSM</div><div><b>Systems Manager</b><span>Parameter Store for secrets; Session Manager for shell access, so no SSH port is open.</span></div></div>
-      <div class="svc reveal"><div class="mono c-obs">CW</div><div><b>Amazon CloudWatch Logs</b><span>Container logs streamed to one log group for live debugging.</span></div></div>
-      <div class="svc reveal"><div class="mono" style="background:#DD344C">IAM</div><div><b>AWS IAM</b><span>One least-privilege instance role: Bedrock, Polly, one bucket, one SSM path, one log group.</span></div></div>
     </div>
   </div>
 </section>
