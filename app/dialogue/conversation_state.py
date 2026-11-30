@@ -485,8 +485,8 @@ def _handle_user_turn(db, beneficiary, user_text: str, from_voice: bool = False)
         db.commit()
         confirmation = LANGUAGE_CONFIRMATIONS.get(chosen_lang, LANGUAGE_CONFIRMATIONS["english"])
         send_channel_text(beneficiary, confirmation)
-        if from_voice:
-            _send_voice_audio_reply(beneficiary, confirmation, chosen_lang)
+        # The welcome is always spoken, so users learn from the first message that they can talk to the bot
+        _send_voice_audio_reply(beneficiary, confirmation, chosen_lang, max_lines=None)
         return
 
     # 3. Once the user has chosen a language it stays fixed; only the menu or naming a language changes it
@@ -504,24 +504,21 @@ def _handle_user_turn(db, beneficiary, user_text: str, from_voice: bool = False)
             beneficiary.conversation_state = "COLLECTING"
             db.commit()
             send_channel_text(beneficiary, GREETING_MSG_TE)
-            if from_voice:
-                _send_voice_audio_reply(beneficiary, GREETING_MSG_TE, "telugu")
+            _send_voice_audio_reply(beneficiary, GREETING_MSG_TE, "telugu", max_lines=None)
             return
         elif "ನಮಸ್ಕಾರ" in text_clean:
             beneficiary.preferred_language = "kannada"
             beneficiary.conversation_state = "COLLECTING"
             db.commit()
             send_channel_text(beneficiary, GREETING_MSG_KN)
-            if from_voice:
-                _send_voice_audio_reply(beneficiary, GREETING_MSG_KN, "kannada")
+            _send_voice_audio_reply(beneficiary, GREETING_MSG_KN, "kannada", max_lines=None)
             return
         elif "नमस्ते" in text_clean:
             beneficiary.preferred_language = "hindi"
             beneficiary.conversation_state = "COLLECTING"
             db.commit()
             send_channel_text(beneficiary, GREETING_MSG_HI)
-            if from_voice:
-                _send_voice_audio_reply(beneficiary, GREETING_MSG_HI, "hindi")
+            _send_voice_audio_reply(beneficiary, GREETING_MSG_HI, "hindi", max_lines=None)
             return
         elif "नमस्कार" in text_clean:
             chosen = "marathi" if beneficiary.preferred_language == "marathi" else "hindi"
@@ -530,8 +527,7 @@ def _handle_user_turn(db, beneficiary, user_text: str, from_voice: bool = False)
             db.commit()
             g_msg = GREETING_MSG_MR if chosen == "marathi" else GREETING_MSG_HI
             send_channel_text(beneficiary, g_msg)
-            if from_voice:
-                _send_voice_audio_reply(beneficiary, g_msg, chosen)
+            _send_voice_audio_reply(beneficiary, g_msg, chosen, max_lines=None)
             return
 
         # If user entered an actual business query or sentence where language was detected:
