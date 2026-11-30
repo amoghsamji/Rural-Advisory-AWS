@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gram Udyam Saathi — loan advice for rural entrepreneurs</title>
+<meta name="description" content="Voice-first advisor on Telegram that turns a rural business idea into a bank-ready project report with government scheme subsidies, in Kannada, Hindi, Telugu, Marathi and English.">
+<style>
+  :root {
+    --ink: #1d2a1f; --muted: #5b6b5e; --bg: #f7f5ef; --card: #ffffff;
+    --leaf: #2f6b3a; --leaf-2: #e4efe1; --sun: #d98b1f; --line: #e3dfd3;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+         color: var(--ink); background: var(--bg); line-height: 1.55; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+  header.top { display: flex; justify-content: space-between; align-items: center; padding: 18px 0; }
+  .brand { font-weight: 700; font-size: 18px; letter-spacing: -0.01em; }
+  .brand span { color: var(--leaf); }
+  .top a { color: var(--muted); text-decoration: none; font-size: 14px; }
+  .top a:hover { color: var(--ink); }
+  .hero { padding: 48px 0 40px; display: grid; gap: 32px; grid-template-columns: 1.3fr 1fr; align-items: center; }
+  h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 16px; text-wrap: balance; }
+  .lede { font-size: 18px; color: var(--muted); margin: 0 0 24px; max-width: 34em; }
+  .langs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+  .langs span { background: var(--leaf-2); color: var(--leaf); border-radius: 999px; padding: 4px 12px; font-size: 14px; }
+  .cta { display: inline-flex; align-items: center; gap: 10px; background: var(--leaf); color: #fff; padding: 14px 22px;
+         border-radius: 10px; text-decoration: none; font-weight: 600; font-size: 16px; }
+  .cta:hover { background: #255a2f; }
+  .cta.disabled { background: #9aa79c; pointer-events: none; }
+  .secondary { margin-left: 14px; color: var(--leaf); font-weight: 600; text-decoration: none; }
+  .phone { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 18px; box-shadow: 0 10px 30px rgba(29,42,31,.08); }
+  .msg { border-radius: 14px; padding: 10px 13px; margin: 8px 0; font-size: 14px; max-width: 88%; }
+  .in { background: #eef1ec; }
+  .out { background: var(--leaf-2); margin-left: auto; }
+  .voice { display: flex; align-items: center; gap: 8px; }
+  .voice i { flex: 1; height: 4px; background: repeating-linear-gradient(90deg, var(--leaf) 0 3px, transparent 3px 6px); border-radius: 2px; }
+  .pdf { display: flex; gap: 10px; align-items: center; background: #fff7ea; border: 1px solid #f0d8ae; }
+  section { padding: 40px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 24px; letter-spacing: -0.01em; margin: 0 0 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .card h3 { margin: 0 0 6px; font-size: 16px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+  .step { font-size: 13px; font-weight: 700; color: var(--sun); letter-spacing: .04em; text-transform: uppercase; }
+  .aws td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 15px; }
+  .aws td:first-child { font-weight: 600; white-space: nowrap; }
+  .aws { border-collapse: collapse; width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  footer { padding: 30px 0 50px; color: var(--muted); font-size: 14px; }
+  @media (max-width: 760px) { .hero { grid-template-columns: 1fr; padding-top: 24px; } .secondary { display: inline-block; margin: 14px 0 0; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">Gram Udyam <span>Saathi</span></div>
+    <a href="/login">Field officer login →</a>
+  </header>
+
+  <div class="hero">
+    <div>
+      <h1>A bank-ready loan plan for a village business, from one voice note.</h1>
+      <p class="lede">Dairy farmers, kirana owners, tailors and goat rearers usually pay agents or go to money-lenders because loan paperwork is in complex English. Speak your idea in your own language. Saathi asks the right questions, finds the government schemes you qualify for, and sends a Detailed Project Report you can take to the bank.</p>
+      <div class="langs"><span>ಕನ್ನಡ</span><span>हिंदी</span><span>తెలుగు</span><span>मराठी</span><span>English</span></div>
+      <a class="cta {{CTA_CLASS}}" href="{{TELEGRAM_LINK}}" target="_blank" rel="noopener">Open on Telegram</a>
+      <a class="secondary" href="#how">How it works ↓</a>
+    </div>
+    <div class="phone" aria-label="Example conversation">
+      <div style="font-size:12px;color:var(--muted);text-align:center">Example conversation</div>
+      <div class="msg out voice">🎤 <i></i> 0:07</div>
+      <div class="msg in">ನಿಮ್ಮ ಜಿಲ್ಲೆ ಯಾವುದು? ಯೋಜನೆಯ ಒಟ್ಟು ವೆಚ್ಚ ಎಷ್ಟು?</div>
+      <div class="msg out">ಬೆಳಗಾವಿ, 2.29 ಲಕ್ಷ — ಎರಡು ಹಸು ಡೈರಿ</div>
+      <div class="msg in">Term loan ₹2,06,100 at 8% · 6-month moratorium · EMI ₹3,397/month</div>
+      <div class="msg in pdf">📄 <div><b>DPR_2Cow_Dairy.pdf</b><br><small>5-year cash flow · bank-ready</small></div></div>
+    </div>
+  </div>
+
+  <section id="how">
+    <h2>How it works</h2>
+    <div class="grid">
+      <div class="card"><div class="step">1 · Speak</div><h3>Voice or text, any of 5 languages</h3><p>No forms, no typing in English. The bot replies by voice too.</p></div>
+      <div class="card"><div class="step">2 · Answer</div><h3>Asks only what it needs</h3><p>Trade, district, budget, age, category. It never guesses a missing number.</p></div>
+      <div class="card"><div class="step">3 · Match</div><h3>Schemes and subsidies</h3><p>PMEGP, MUDRA and State Channelizing Agency loans, checked against official rules.</p></div>
+      <div class="card"><div class="step">4 · Receive</div><h3>Bank-ready DPR PDF</h3><p>NABARD unit costs, 5-year cash flow, EMI and DSCR, calculated exactly, not by the AI.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Why it can be trusted</h2>
+    <div class="grid">
+      <div class="card"><h3>Maths is deterministic</h3><p>The AI understands the conversation. Every rupee figure comes from a tested Python finance engine, so there are no made-up numbers.</p></div>
+      <div class="card"><h3>Grounded in official sources</h3><p>NABARD Unit Cost Booklet 2026-27, MoMSME PMEGP guidelines and NSO credit survey data, with the source shown in each report.</p></div>
+      <div class="card"><h3>Closes the loop</h3><p>Proposals land on a field-officer dashboard for geo-tagged verification and sanction.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Built on AWS</h2>
+    <table class="aws">
+      <tr><td>Amazon Bedrock</td><td>Amazon Nova Lite understands the farmer's answers, extracts details and writes the advice in their language.</td></tr>
+      <tr><td>Amazon Polly</td><td>Neural Hindi and Indian-English voice replies, for users who prefer listening to reading.</td></tr>
+      <tr><td>Amazon EC2</td><td>Runs the bot, the finance engine, the vector search and this site in ap-south-1 (Mumbai).</td></tr>
+      <tr><td>Amazon S3</td><td>Encrypted archive of every generated project report.</td></tr>
+      <tr><td>IAM + CloudWatch</td><td>Instance role instead of stored keys; secrets in SSM Parameter Store; live logs in CloudWatch.</td></tr>
+    </table>
+  </section>
+
+  <footer>Built for the Techfest × AWS Campus to Cloud Hackathon 2026. Advisory output is guidance, not a loan sanction; final approval rests with the bank or agency.</footer>
+</div>
+</body>
+</html>

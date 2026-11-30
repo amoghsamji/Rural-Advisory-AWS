@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rural Credit Officer Console</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; background: #f5f7f9; color: #17212b; }
+  .app { display: flex; min-height: 100vh; }
+  .sidebar { width: 245px; background: #10251d; color: #dfeae5; padding: 22px 14px; position: fixed; inset: 0 auto 0 0; overflow-y: auto; }
+  .brand { display:flex; gap:10px; align-items:center; padding: 5px 10px 24px; }
+  .brand-mark { width:36px;height:36px;border-radius:10px;background:#d8e9a8;color:#173023;display:grid;place-items:center;font-weight:800; }
+  .brand strong { display:block; color:white; font-size:15px; }
+  .brand small { color:#91a99f; }
+  .nav-title { font-size:10px; text-transform:uppercase; letter-spacing:1.2px; color:#789187; margin:20px 10px 7px; }
+  .nav a { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 11px; border-radius:8px; color:#c7d6d0; text-decoration:none; font-size:13px; margin:2px 0; cursor:pointer; }
+  .nav a .count { font-size:11px; color:#91a99f; }
+  .nav a.active { background:#1f4033; color:#fff; }
+  .nav a:hover { background:#1a362c; }
+  .main { margin-left:245px; width:calc(100% - 245px); }
+  .topbar { height:70px; background:#fff; border-bottom:1px solid #e2e7e9; display:flex; justify-content:space-between; align-items:center; padding:0 30px; }
+  .crumb { font-size:13px; color:#718087; }
+  .user { display:flex; align-items:center; gap:10px; font-size:13px; }
+  .avatar { width:34px;height:34px;border-radius:50%;background:#dce9df;display:grid;place-items:center;font-weight:700;color:#28513d; }
+  .content { padding:28px 30px 45px; max-width:1450px; }
+  h1 { margin:0; font-size:25px; letter-spacing:-.4px; }
+  .subtitle { color:#718087; margin-top:5px; font-size:13px; }
+  .page-head { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:22px; gap:12px; flex-wrap:wrap; }
+  button { border:1px solid #d5dddf; background:white; color:#34434a; padding:9px 13px; border-radius:7px; font-weight:600; font-size:12px; cursor:pointer; }
+  button.primary { background:#1e5b42; color:white; border-color:#1e5b42; }
+  button.primary:hover { background:#174934; }
+  button.danger { background:#fff; color:#a84444; border-color:#e8c4c4; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .cards { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:20px; }
+  .card { background:white; border:1px solid #e1e6e8; border-radius:10px; padding:17px; }
+  .metric-label { color:#718087; font-size:12px; }
+  .metric { font-size:25px; font-weight:750; margin-top:5px; }
+  .metric-note { font-size:11px; color:#829097; margin-top:4px; }
+  .grid { display:grid; grid-template-columns: 1.65fr 1fr; gap:18px; }
+  .section { background:white; border:1px solid #e1e6e8; border-radius:10px; margin-bottom:18px; overflow:hidden; }
+  .section-head { padding:16px 18px; border-bottom:1px solid #edf0f1; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .section-head h2 { font-size:15px; margin:0; }
+  .section-head span { font-size:11px; color:#7b898f; }
+  .section-body { padding:18px; }
+  .case-head { display:flex; justify-content:space-between; gap:15px; align-items:flex-start; }
+  .case-id { font-size:11px; color:#829097; }
+  .case-name { font-size:21px; font-weight:750; margin-top:3px; }
+  .case-type { color:#66757c; font-size:13px; margin-top:3px; }
+  .status { padding:6px 9px; border-radius:20px; font-size:11px; font-weight:700; white-space:nowrap; border:1px solid; }
+  .st-DRAFT { background:#fff4d8; color:#8a6210; border-color:#f0dfad; }
+  .st-SANCTIONED { background:#eaf6ee; color:#34734e; border-color:#bfe0cb; }
+  .st-REJECTED { background:#fdecec; color:#a84444; border-color:#f0c6c6; }
+  .st-REVISIT { background:#eaf1fb; color:#3b6595; border-color:#c7d8ef; }
+  .mini-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:9px; margin:18px 0; }
+  .mini { background:#f7f9f9; border-radius:7px; padding:12px; }
+  .mini b { display:block; font-size:16px; margin-top:3px; }
+  .mini small { color:#7a878d; font-size:10px; }
+  .alert { border-left:3px solid #d89b1c; background:#fff9e9; padding:11px 12px; border-radius:4px; font-size:12px; color:#5e511f; margin-bottom:10px; }
+  .success { border-left:3px solid #4b956c; background:#eff8f2; padding:11px 12px; border-radius:4px; font-size:12px; color:#28553b; margin-bottom:10px; }
+  .info { border-left:3px solid #6b8bb3; background:#f0f5fb; padding:11px 12px; border-radius:4px; font-size:12px; color:#2f4a6b; margin-bottom:10px; }
+  .table { width:100%; border-collapse:collapse; }
+  .table th,.table td { text-align:left; padding:11px 10px; border-bottom:1px solid #edf0f1; font-size:12px; vertical-align:top; }
+  .table th { color:#758289; font-weight:600; background:#fafbfb; }
+  .table tr:last-child td { border-bottom:0; }
+  .table tr.row { cursor:pointer; }
+  .table tr.row:hover td { background:#f7faf8; }
+  .table tr.row.selected td { background:#eef6f1; }
+  .badge { padding:4px 7px; border-radius:12px; font-size:10px; font-weight:700; white-space:nowrap; }
+  .green { background:#eaf6ee; color:#34734e; } .amber { background:#fff5dd; color:#906714; }
+  .red { background:#fdecec; color:#a84444; } .blue { background:#eaf1fb; color:#3b6595; } .grey { background:#eef1f2; color:#66757c; }
+  .kv { display:grid; grid-template-columns:1fr 1fr; gap:0 16px; }
+  .kv div { padding:10px 0; border-bottom:1px solid #edf0f1; }
+  .kv label { display:block; font-size:10px; color:#829097; margin-bottom:3px; }
+  .kv strong { font-size:12px; }
+  .muted { color:#8a979d; font-weight:500; }
+  .timeline { position:relative; margin-left:6px; }
+  .timeline:before { content:""; position:absolute; left:5px; top:5px; bottom:5px; width:1px; background:#dfe5e6; }
+  .event { position:relative; padding-left:24px; margin-bottom:18px; }
+  .dot { position:absolute; left:0; top:3px; width:11px; height:11px; border-radius:50%; background:#397b5a; border:2px solid white; box-shadow:0 0 0 1px #397b5a; }
+  .event.pending .dot { background:white; box-shadow:0 0 0 1px #b8c3c7; }
+  .event b { font-size:12px; }
+  .event small { display:block; color:#879399; margin-top:2px; font-size:10px; }
+  .progress { height:7px; background:#e9edef; border-radius:20px; overflow:hidden; }
+  .progress > span { display:block; height:100%; background:#397b5a; }
+  .source { font-size:10px; color:#748188; background:#f7f9f9; padding:10px; border-radius:6px; margin-top:12px; line-height:1.5; }
+  .scheme { border:1px solid #edf0f1; border-radius:8px; padding:12px; margin-bottom:10px; }
+  .scheme h3 { margin:0 0 6px; font-size:13px; display:flex; justify-content:space-between; gap:8px; }
+  .scheme ul { margin:6px 0 0; padding-left:18px; font-size:12px; line-height:1.6; }
+  .footer-note { color:#879399; font-size:10px; margin-top:15px; }
+  textarea, input[type=text] { width:100%; border:1px solid #d8e0e2; border-radius:6px; padding:9px; font:inherit; font-size:12px; }
+  .check { display:flex; align-items:center; gap:8px; font-size:12px; margin:10px 0; }
+  .empty { text-align:center; color:#8a979d; padding:40px 20px; font-size:13px; }
+  .bots { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:20px; }
+  .bot { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  .bot-name { font-weight:700; font-size:14px; }
+  .bot-note { font-size:11px; color:#829097; margin-top:4px; }
+  .bot-actions { display:flex; gap:8px; }
+  .pulse { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+  .pulse.on { background:#3f9a66; } .pulse.off { background:#b8c3c7; }
+  @media(max-width:1050px) { .bots { grid-template-columns:1fr; } }
+  .toast { position:fixed; right:20px; bottom:20px; background:#10251d; color:white; padding:12px 16px; border-radius:8px; font-size:13px; display:none; z-index:10; }
+  @media(max-width:1050px) { .cards { grid-template-columns:repeat(2,1fr); } .grid { grid-template-columns:1fr; } }
+  @media(max-width:760px) {
+    .sidebar { width:70px; padding:15px 8px; }
+    .brand div:not(.brand-mark), .nav-title, .nav a .label, .nav a .count { display:none; }
+    .main { margin-left:70px; width:calc(100% - 70px); }
+    .content { padding:20px 15px; } .topbar { padding:0 15px; } .crumb { display:none; }
+    .mini-grid { grid-template-columns:repeat(2,1fr); } .kv { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">🌾</div>
+      <div><strong>Rural Credit</strong><small>Officer Console</small></div>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="nav-title">Applications</div>
+      <a data-filter="ALL" class="active"><span><span>▦</span> <span class="label">All applications</span></span><span class="count" id="n-ALL"></span></a>
+      <a data-filter="DRAFT"><span><span>◫</span> <span class="label">Awaiting review</span></span><span class="count" id="n-DRAFT"></span></a>
+      <a data-filter="REVISIT"><span><span>↺</span> <span class="label">Sent back</span></span><span class="count" id="n-REVISIT"></span></a>
+      <div class="nav-title">Decided</div>
+      <a data-filter="SANCTIONED"><span><span>✓</span> <span class="label">Sanctioned</span></span><span class="count" id="n-SANCTIONED"></span></a>
+      <a data-filter="REJECTED"><span><span>✕</span> <span class="label">Rejected</span></span><span class="count" id="n-REJECTED"></span></a>
+    </nav>
+    <nav class="nav" id="nav-admin" style="display:none">
+      <div class="nav-title">Administration</div>
+      <a href="/admin/analytics"><span><span>◔</span> <span class="label">Analytics</span></span></a>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="crumb">Karnataka / Rural Credit / Officer Workspace</div>
+      <div class="user">
+        <span id="user-name">…</span><div class="avatar" id="user-avatar">…</div>
+        <button onclick="logout()">Log out</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="page-head">
+        <div>
+          <h1>Application Review</h1>
+          <div class="subtitle">Applications from the Telegram / WhatsApp advisor. Every figure is the applicant's confirmed answer, a verified scheme rule, or an officer action.</div>
+        </div>
+        <div><button onclick="loadApplications()">↻ Refresh</button></div>
+      </div>
+
+      <div class="bots" id="bots"></div>
+
+      <div class="cards" id="cards"></div>
+
+      <section class="section">
+        <div class="section-head"><h2 id="list-title">All applications</h2><span id="list-note"></span></div>
+        <div style="overflow-x:auto"><table class="table" id="app-table"></table></div>
+      </section>
+
+      <div id="review"></div>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+let apps = [], filter = 'ALL', selectedId = null, currentUser = null, gps = null;
+
+// ---------- helpers ----------
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function inr(v) {
+  if (v === null || v === undefined || isNaN(v)) return null;
+  const n = Math.round(Number(v)), s = String(Math.abs(n));
+  const body = s.length > 3 ? s.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + s.slice(-3) : s;
+  return '₹' + (n < 0 ? '-' : '') + body;
+}
+const val = (v, fmt) => (v === null || v === undefined || v === '') ? '<span class="muted">Not provided</span>' : esc(fmt ? fmt(v) : v);
+const when = iso => iso ? new Date(iso).toLocaleString('en-IN', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : null;
+const ref = a => 'DPR-' + String(a.id).slice(0, 8).toUpperCase();
+const STATUS_LABEL = {DRAFT:'Awaiting review', SANCTIONED:'Sanctioned', REJECTED:'Rejected', REVISIT:'Sent back'};
+const GENDER = {male:'Man', female:'Woman', transgender:'Transgender'};
+const CATEGORY = {general:'General', sc:'SC', st:'ST', obc:'OBC', minority:'Minority'};
+const AREA = {rural:'Village (Gram Panchayat)', urban:'Town / city (Municipality)'};
+const yesNo = v => v === true ? 'Yes' : v === false ? 'No' : null;
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 3500); }
+
+// ---------- auth ----------
+async function initAuth() {
+  const res = await fetch('/auth/me');
+  if (!res.ok) { window.location.href = '/login'; return false; }
+  currentUser = await res.json();
+  if (currentUser.role === 'ADMIN') document.getElementById('nav-admin').style.display = '';
+  document.getElementById('user-name').textContent = `${currentUser.full_name} · ${currentUser.role.replace('_', ' ').toLowerCase()}`;
+  const parts = currentUser.full_name.trim().split(/\s+/);
+  document.getElementById('user-avatar').textContent = (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+  return true;
+}
+async function logout() { await fetch('/auth/logout', {method: 'POST'}); window.location.href = '/login'; }
+
+// ---------- data ----------
+async function loadApplications() {
+  const res = await fetch('/internal/proposals');
+  if (res.status === 401) { window.location.href = '/login'; return; }
+  apps = await res.json();
+  apps.sort((x, y) => (y.created_at || '').localeCompare(x.created_at || ''));
+  renderCounts(); renderCards(); renderList();
+  if (selectedId && apps.find(a => a.id === selectedId)) renderReview(selectedId);
+  else document.getElementById('review').innerHTML = '';
+}
+
+function renderCounts() {
+  const count = s => apps.filter(a => s === 'ALL' || a.status === s).length;
+  ['ALL', 'DRAFT', 'REVISIT', 'SANCTIONED', 'REJECTED'].forEach(s => document.getElementById('n-' + s).textContent = count(s));
+}
+
+function renderCards() {
+  const draft = apps.filter(a => a.status === 'DRAFT').length;
+  const dprs = apps.filter(a => a.dpr_pdf_url).length;
+  const sanctioned = apps.filter(a => a.status === 'SANCTIONED').length;
+  const rejected = apps.filter(a => a.status === 'REJECTED').length;
+  const verified = apps.filter(a => (a.verifications || []).length).length;
+  document.getElementById('cards').innerHTML = `
+    <div class="card"><div class="metric-label">Applications</div><div class="metric">${apps.length}</div><div class="metric-note">from the chat advisor</div></div>
+    <div class="card"><div class="metric-label">Awaiting review</div><div class="metric">${draft}</div><div class="metric-note">no officer decision yet</div></div>
+    <div class="card"><div class="metric-label">DPRs generated</div><div class="metric">${dprs}</div><div class="metric-note">${apps.length - dprs} without a DPR yet</div></div>
+    <div class="card"><div class="metric-label">Decided</div><div class="metric">${sanctioned + rejected}</div><div class="metric-note">${sanctioned} sanctioned · ${rejected} rejected · ${verified} field-verified</div></div>`;
+}
+
+function renderList() {
+  const rows = apps.filter(a => filter === 'ALL' || a.status === filter);
+  document.getElementById('list-title').textContent = filter === 'ALL' ? 'All applications' : STATUS_LABEL[filter];
+  document.getElementById('list-note').textContent = rows.length ? 'Select an application to review' : '';
+  const table = document.getElementById('app-table');
+  if (!rows.length) { table.innerHTML = '<tr><td class="empty">No applications here yet.</td></tr>'; return; }
+  table.innerHTML = `<tr><th>Applicant</th><th>Business</th><th>District</th><th>Project cost</th><th>Scheme</th><th>DPR</th><th>Received</th><th>Status</th></tr>` +
+    rows.map(a => `<tr class="row ${a.id === selectedId ? 'selected' : ''}" onclick="renderReview('${a.id}')">
+      <td><strong>${val(a.beneficiary_name)}</strong><br><span class="muted">${ref(a)}</span></td>
+      <td>${esc(a.business_trade)}</td><td>${val(a.district)}</td><td>${val(a.project_cost, inr)}</td>
+      <td>${schemeBadge(a)}</td>
+      <td>${a.dpr_pdf_url ? '<span class="badge green">Ready</span>' : '<span class="badge grey">Not yet</span>'}</td>
+      <td>${val(when(a.created_at))}</td>
+      <td><span class="status st-${esc(a.status)}">${esc(STATUS_LABEL[a.status] || a.status)}</span></td></tr>`).join('');
+}
+
+function schemeBadge(a) {
+  const f = a.corporation_loan;
+  if (f && f.available) return `<span class="badge blue">${esc(f.agency)}</span>`;
+  if (f && f.available === false) return '<span class="badge grey">No corporation loan</span>';
+  return `<span class="badge grey">${esc(a.scheme_tier || '—')}</span>`;
+}
+
+// ---------- review ----------
+function renderReview(id) {
+  selectedId = id; gps = null;
+  const a = apps.find(x => x.id === id);
+  renderList();
+  const p = a.applicant_profile || {};
+  const f = a.corporation_loan || {};
+  document.getElementById('review').innerHTML = `
+  <div class="grid">
+    <div>
+      ${caseSection(a, p, f)}
+      ${applicantSection(a, p)}
+      ${schemeSection(a, f)}
+      ${dprSection(a)}
+      ${referenceSection(a)}
+    </div>
+    <div>
+      ${progressSection(a)}
+      ${documentsSection(a, p)}
+      ${decisionSection(a)}
+    </div>
+  </div>`;
+  document.getElementById('review').scrollIntoView({behavior: 'smooth'});
+}
+
+function caseSection(a, p, f) {
+  const own = a.available_capital;
+  const alerts = [];
+  if (!a.applicant_profile) alerts.push(['alert', '<strong>⚠ Applicant details not stored.</strong> This application was made with an earlier version of the advisor that did not save the confirmed details. Collect them at the field visit.']);
+  if (f.available && own !== null && own !== undefined && f.margin > own)
+    alerts.push(['alert', `<strong>⚠ Own money may be short:</strong> the applicant stated ${inr(own)}, but the balance to be met by the applicant / agency is ${inr(f.margin)}.`]);
+  if (f.income_limit_conflict) alerts.push(['alert', '<strong>⚠ Income limit to confirm:</strong> NSTFDC\'s own site states two limits (₹3,00,000, or ₹98,000 rural / ₹1,20,000 urban).']);
+  if (f.available === false) alerts.push(['info', `<strong>No corporation loan:</strong> ${esc((f.reasons || []).join(' '))}`]);
+  if (a.pmegp && a.pmegp.eligible === false) alerts.push(['info', `<strong>PMEGP not eligible:</strong> ${esc((a.pmegp.ineligible_reasons || []).join(' '))}`]);
+  if (a.details_confirmed_at) alerts.unshift(['success', `<strong>✓ Details confirmed by the applicant</strong> on ${esc(when(a.details_confirmed_at))}. Figures below come from the verified scheme rules.`]);
+  const loan = f.available ? inr(f.loan) : (f.loan ? inr(f.loan) : null);
+  const inst = f.quarterly_instalment ? `${inr(f.quarterly_instalment)}/qtr` : (f.emi ? `${inr(f.emi)}/mo` : null);
+  return `<section class="section"><div class="section-body">
+    <div class="case-head">
+      <div><div class="case-id">APPLICATION ${ref(a)}</div><div class="case-name">${val(a.beneficiary_name)}</div>
+        <div class="case-type">${esc(a.business_trade)} · ${val(a.district)}${a.state ? ', ' + esc(a.state) : ''}</div></div>
+      <div class="status st-${esc(a.status)}">${esc((STATUS_LABEL[a.status] || a.status).toUpperCase())}</div>
+    </div>
+    <div class="mini-grid">
+      <div class="mini"><small>Total project cost</small><b>${val(a.project_cost, inr)}</b></div>
+      <div class="mini"><small>Applicant's own money</small><b>${val(own, inr)}</b></div>
+      <div class="mini"><small>Corporation loan</small><b>${loan ? esc(loan) : '<span class="muted">None</span>'}</b></div>
+      <div class="mini"><small>Instalment</small><b>${inst ? esc(inst) : '<span class="muted">—</span>'}</b></div>
+    </div>
+    ${alerts.map(([cls, html]) => `<div class="${cls}">${html}</div>`).join('')}
+  </div></section>`;
+}
+
+function applicantSection(a, p) {
+  const contact = a.telegram_chat_id ? `Telegram · …${esc(String(a.telegram_chat_id).slice(-4))}` : (a.whatsapp_number ? `WhatsApp · …${esc(String(a.whatsapp_number).slice(-4))}` : null);
+  return `<section class="section"><div class="section-head"><h2>Applicant Information</h2><span>As stated and confirmed in the chat</span></div>
+    <div class="section-body"><div class="kv">
+      <div><label>Full name</label><strong>${val(p.full_name || a.beneficiary_name)}</strong></div>
+      <div><label>Age</label><strong>${val(p.age, v => v + ' years')}</strong></div>
+      <div><label>Gender</label><strong>${val(GENDER[p.gender])}</strong></div>
+      <div><label>Social category</label><strong>${val(CATEGORY[p.social_category])}</strong></div>
+      <div><label>Location type</label><strong>${val(AREA[p.area_type])}</strong></div>
+      <div><label>District</label><strong>${val(a.district)}</strong></div>
+      <div><label>Annual family income</label><strong>${val(p.annual_family_income ?? a.annual_family_income, inr)}</strong></div>
+      <div><label>Own money to invest</label><strong>${val(a.available_capital, inr)}</strong></div>
+      ${p.special_status !== undefined ? `<div><label>Ex-serviceman / disability</label><strong>${val(yesNo(p.special_status))}</strong></div>` : ''}
+      ${p.education_8th_pass !== undefined ? `<div><label>8th standard pass</label><strong>${val(yesNo(p.education_8th_pass))}</strong></div>` : ''}
+      <div><label>Language</label><strong>${val(a.preferred_language, v => v.charAt(0).toUpperCase() + v.slice(1))}</strong></div>
+      <div><label>Contact</label><strong>${val(contact)}</strong></div>
+    </div></div></section>`;
+}
+
+function schemeSection(a, f) {
+  const blocks = [];
+  if (f.available) {
+    blocks.push(`<div class="scheme"><h3><span>🏛️ ${esc(f.scheme_name)}</span><span class="badge green">Eligible</span></h3>
+      <ul><li>Loan <b>${inr(f.loan)}</b> (${f.loan_pct}% of project cost); balance ${inr(f.margin)} (${f.margin_pct}%)</li>
+      <li>Interest ${f.rate}% per year</li>
+      <li>${f.repayment_quarters} quarterly instalments of <b>${inr(f.quarterly_instalment)}</b>${f.morat ? `, after a ${f.morat}-month moratorium` : ' (moratorium not stated by the corporation)'}</li>
+      ${f.income_limit ? `<li>Family income limit ${inr(f.income_limit)}</li>` : ''}
+      ${(f.notes || []).map(n => `<li>${esc(n)}</li>`).join('')}</ul>
+      <div class="source"><strong>Source:</strong> ${esc(f.agency_full_name || f.agency)} (official website, saved in the project's source registry)</div></div>`);
+  } else if (f.available === false) {
+    blocks.push(`<div class="scheme"><h3><span>🏛️ Concessional corporation loan</span><span class="badge grey">Not applicable</span></h3><ul><li>${esc((f.reasons || []).join(' '))}</li></ul></div>`);
+  } else if (f.loan) {
+    blocks.push(`<div class="scheme"><h3><span>🏛️ ${esc(f.scheme_name || a.scheme_tier)}</span><span class="badge amber">Earlier version</span></h3>
+      <ul><li>Loan ${inr(f.loan)}, interest ${f.rate}%</li><li>Calculated before the category-based scheme rules; recheck against the applicant's category.</li></ul></div>`);
+  }
+  const g = a.pmegp;
+  if (g && g.eligible) {
+    blocks.push(`<div class="scheme"><h3><span>🎁 PMEGP (KVIC / DIC)</span><span class="badge green">Eligible</span></h3>
+      <ul><li>${esc(g.category_basis)} category, ${esc(g.area_type)} area</li>
+      <li>Subsidy ${g.subsidy_pct}% = <b>${g.subsidy_amount != null ? inr(g.subsidy_amount) : 'to be confirmed by DIC'}</b></li>
+      <li>Own contribution ${g.own_contribution_pct}% = ${inr(g.own_contribution)} · bank loan ${g.bank_loan_pct}% = ${inr(g.bank_loan)}</li></ul>
+      <div class="source"><strong>Source:</strong> PMEGP Revised Guidelines, Ministry of MSME (para 3.2, 8.1)</div></div>`);
+  } else if (g && g.eligible === false) {
+    blocks.push(`<div class="scheme"><h3><span>🎁 PMEGP (KVIC / DIC)</span><span class="badge red">Not eligible</span></h3><ul>${(g.ineligible_reasons || []).map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>`);
+  }
+  const m = a.mudra;
+  if (m && m.possible_tiers) {
+    blocks.push(`<div class="scheme"><h3><span>🏦 MUDRA (PMMY)</span><span class="badge blue">Open to all</span></h3>
+      <ul><li>Category for a loan up to the project cost: ${esc(m.possible_tiers.join(' / '))}${m.tarun_plus_condition ? ' (Tarun Plus only after repaying a Tarun loan)' : ''}</li>
+      <li>Collateral-free, CGFMU guarantee. Interest rate and own share are decided by the bank.</li></ul>
+      <div class="source"><strong>Source:</strong> PIB, Ministry of Finance, 29.10.2024</div></div>`);
+  }
+  return `<section class="section"><div class="section-head"><h2>Scheme Assessment</h2><span>Verified scheme rules</span></div>
+    <div class="section-body">${blocks.join('') || '<div class="muted">No scheme results were stored for this application.</div>'}</div></section>`;
+}
+
+function dprSection(a) {
+  return `<section class="section"><div class="section-head"><h2>DPR & Repayment Capacity</h2><span>Generated by the advisor</span></div>
+    <div class="section-body">
+      ${a.dpr_pdf_url
+        ? `<div style="display:flex;gap:9px;flex-wrap:wrap"><button class="primary" onclick="window.open('${esc(a.dpr_pdf_url)}','_blank')">Open generated DPR</button>
+           <a href="${esc(a.dpr_pdf_url)}" download><button>Download PDF</button></a></div>`
+        : '<div class="info">The applicant has not generated the DPR yet (they reply "GENERATE DPR" in the chat).</div>'}
+      <div class="source"><strong>DSCR and 5-year cash flow:</strong> not computed. No official source gives this activity's income and operating costs,
+      so they must be prepared from the applicant's expected sales and expenses and checked by the lending bank.</div>
+    </div></section>`;
+}
+
+function referenceSection(a) {
+  const r = a.reference_cost || {};
+  const body = r.available
+    ? `<table class="table"><tr><th>Item</th><th>Amount</th></tr>
+        <tr><td>Applicant's total project cost</td><td><b>${inr(a.project_cost)}</b></td></tr>
+        <tr><td>${r.is_official_unit_cost ? 'NABARD unit cost' : 'Reference cost'}: ${esc(r.unit)}</td><td><b>${inr(r.reference_cost)}</b></td></tr></table>
+       <div class="source"><strong>Source:</strong> ${esc(r.source)}${r.source_page ? ', page ' + esc(r.source_page) : ''}.
+       The reference is for one standard unit; compare it with the applicant's quotations and number of units.
+       ${r.historical_warning ? '<br><strong>Historical:</strong> ' + esc(r.historical_warning) : ''}</div>`
+    : '<div class="muted" style="font-size:12px">No official unit cost exists for this activity. Check the applicant\'s supplier quotations.</div>';
+  return `<section class="section"><div class="section-head"><h2>Reference Cost</h2><span>Official benchmark</span></div><div class="section-body">${body}</div></section>`;
+}
+
+function progressSection(a) {
+  const v = a.verifications || [];
+  const decided = ['SANCTIONED', 'REJECTED'].includes(a.status);
+  const steps = [
+    {done: true, label: 'Application received', at: a.created_at},
+    {done: !!a.details_confirmed_at || !!a.applicant_profile, label: 'Details confirmed by applicant', at: a.details_confirmed_at},
+    {done: !!a.dpr_pdf_url, label: 'DPR generated', at: a.dpr_generated_at},
+    ...v.map(x => ({done: true, label: `Field verification: ${x.recommendation.toLowerCase()} (${x.field_officer_id})`, at: x.verified_at})),
+    {done: decided, label: decided ? STATUS_LABEL[a.status] : 'Officer decision', at: null},
+  ];
+  if (!v.length) steps.splice(3, 0, {done: false, label: 'Field verification', at: null});
+  const pct = Math.round(steps.filter(s => s.done).length / steps.length * 100);
+  return `<section class="section"><div class="section-head"><h2>Application Progress</h2><span>${pct}% complete</span></div>
+    <div class="section-body"><div class="progress"><span style="width:${pct}%"></span></div>
+    <div class="timeline" style="margin-top:18px">${steps.map(s => `<div class="event ${s.done ? '' : 'pending'}"><div class="dot"></div><b>${esc(s.label)}</b>
+      <small>${s.at ? esc(when(s.at)) : (s.done ? 'Done (time not recorded)' : 'Pending')}</small></div>`).join('')}</div></div></section>`;
+}
+
+function documentsSection(a, p) {
+  const docs = ['Aadhaar card', 'Bank passbook', 'Supplier quotations for machinery / animals / stock', 'Generated DPR'];
+  if (['sc', 'st', 'obc', 'minority'].includes(p.social_category)) docs.splice(1, 0, 'Caste / category certificate');
+  if (a.corporation_loan && a.corporation_loan.income_limit) docs.splice(2, 0, 'Income certificate');
+  if (a.pmegp && a.pmegp.eligible) {
+    if (p.area_type === 'rural') docs.push('Rural area certificate (PMEGP)');
+    docs.push('Udyam registration (PMEGP)', 'EDP training certificate (PMEGP)');
+    if (p.education_8th_pass !== undefined) docs.push('8th standard pass certificate (PMEGP)');
+  }
+  return `<section class="section"><div class="section-head"><h2>Documents to Collect</h2><span>Check at the field visit</span></div>
+    <div class="section-body" style="padding:0"><table class="table">${docs.map(d => `<tr><td>${esc(d)}</td><td><span class="badge grey">To check</span></td></tr>`).join('')}</table></div></section>`;
+}
+
+function decisionSection(a) {
+  const log = a.officer_log || [];
+  const history = log.length ? `<div style="margin-top:14px"><label style="font-size:11px;color:#748188">Previous officer actions</label>
+    ${log.map(l => `<div class="source" style="margin-top:6px"><b>${esc(l.recommendation)}</b> by ${esc(l.officer)} · ${esc(when(l.at))}
+      · margin money ${l.margin_money_verified ? 'verified' : 'not verified'}${l.remarks ? '<br>' + esc(l.remarks) : ''}</div>`).join('')}</div>` : '';
+  const closed = ['SANCTIONED', 'REJECTED'].includes(a.status);
+  return `<section class="section"><div class="section-head"><h2>Field Verification & Decision</h2><span>Human review</span></div>
+    <div class="section-body">
+      ${closed ? `<div class="success">This application is <b>${esc(STATUS_LABEL[a.status])}</b>.</div>` : `
+      <button onclick="captureGps()" style="width:100%">📍 Capture my GPS location</button>
+      <div id="gps-text" class="muted" style="font-size:11px;margin-top:6px">Location not captured.</div>
+      <label class="check"><input type="checkbox" id="margin-ok"> Applicant's own contribution (margin money) verified</label>
+      <label style="font-size:11px;color:#748188">Officer observations</label>
+      <textarea id="remarks" rows="4" style="margin-top:7px" placeholder="Field observations, discrepancies, reasons for the decision…"></textarea>
+      <div style="margin-top:13px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="primary" onclick="decide('${a.id}','APPROVE')">Approve & sanction</button>
+        <button onclick="decide('${a.id}','REVISIT')">Send back</button>
+        <button class="danger" onclick="decide('${a.id}','REJECT')">Reject</button>
+      </div>
+      <div class="footer-note">Approving or rejecting sends a message to the applicant on Telegram / WhatsApp. The authorised officer remains responsible for the decision.</div>`}
+      ${history}
+    </div></section>`;
+}
+
+function captureGps() {
+  const t = document.getElementById('gps-text');
+  if (!navigator.geolocation) { t.textContent = 'This browser cannot provide a location.'; return; }
+  t.textContent = 'Getting location…';
+  navigator.geolocation.getCurrentPosition(
+    pos => { gps = {lat: pos.coords.latitude, lng: pos.coords.longitude}; t.textContent = `Captured: ${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)} (±${Math.round(pos.coords.accuracy)} m)`; },
+    err => { gps = null; t.textContent = 'Location not available: ' + err.message; },
+    {enableHighAccuracy: true, timeout: 15000});
+}
+
+async function decide(id, recommendation) {
+  const remarks = document.getElementById('remarks').value.trim();
+  if (recommendation !== 'APPROVE' && !remarks) { toast('Please write the reason in "Officer observations".'); return; }
+  const verb = {APPROVE: 'approve and sanction', REVISIT: 'send back', REJECT: 'reject'}[recommendation];
+  if (!confirm(`Are you sure you want to ${verb} this application? The applicant will be notified.`)) return;
+  const res = await fetch(`/internal/sanction/${id}`, {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      field_officer_id: 'OFFICER-DEFAULT',
+      geo_latitude: gps ? gps.lat : null, geo_longitude: gps ? gps.lng : null,
+      margin_money_verified: document.getElementById('margin-ok').checked,
+      recommendation, remarks: remarks || null,
+    }),
+  });
+  if (!res.ok) { toast('Could not save the decision (' + res.status + ').'); return; }
+  toast('Decision saved.');
+  await loadApplications();
+}
+
+// ---------- bots ----------
+let bots = null;
+async function loadBots() {
+  const res = await fetch('/internal/bots');
+  if (!res.ok) return;
+  bots = await res.json();
+  renderBots();
+}
+function botCard(key, label) {
+  const b = bots[key], on = b.running;
+  let note = on ? 'Online: replying to new messages' : 'Stopped: messages are ignored, not answered later';
+  if (!b.configured) note = 'Not configured on the server';
+  else if (key === 'whatsapp' && b.link_state && b.link_state !== 'open') note += ' · WhatsApp number not linked (' + esc(b.link_state) + ')';
+  if (b.changed_by) note += ` · last changed by ${esc(b.changed_by)}`;
+  const lock = bots.can_control && b.configured ? '' : 'disabled title="Only an administrator can start or stop the bots"';
+  return `<div class="card bot">
+    <div><div class="bot-name"><span class="pulse ${on ? 'on' : 'off'}"></span>${label} bot
+      <span class="badge ${on ? 'green' : 'grey'}" style="margin-left:6px">${on ? 'Running' : 'Stopped'}</span></div>
+      <div class="bot-note">${note}</div></div>
+    <div class="bot-actions">
+      <button class="primary" ${on ? 'disabled' : lock} onclick="controlBot('${key}','start')">Start ${label}</button>
+      <button class="danger" ${!on ? 'disabled' : lock} onclick="controlBot('${key}','stop')">Stop ${label}</button>
+    </div></div>`;
+}
+function renderBots() {
+  document.getElementById('bots').innerHTML = botCard('telegram', 'Telegram') + botCard('whatsapp', 'WhatsApp');
+}
+async function controlBot(channel, action) {
+  const name = channel === 'telegram' ? 'Telegram' : 'WhatsApp';
+  if (action === 'stop' && !confirm(`Stop the ${name} bot? Messages sent while it is stopped will not be answered, even after it is started again.`)) return;
+  document.querySelectorAll('.bot-actions button').forEach(b => b.disabled = true);
+  const res = await fetch(`/internal/bots/${channel}/${action}`, {method: 'POST'});
+  if (res.ok) { bots = {...(await res.json()), can_control: bots.can_control}; toast(`${name} bot ${action === 'start' ? 'started' : 'stopped'}.`); }
+  else { const e = await res.json().catch(() => ({})); toast(e.detail || `Could not ${action} the ${name} bot (${res.status}).`); }
+  renderBots();
+}
+
+document.querySelectorAll('#nav a').forEach(el => el.addEventListener('click', () => {
+  document.querySelectorAll('#nav a').forEach(x => x.classList.remove('active'));
+  el.classList.add('active'); filter = el.dataset.filter; renderList();
+}));
+
+(async () => { if (await initAuth()) { await Promise.all([loadApplications(), loadBots()]); setInterval(loadApplications, 30000); setInterval(loadBots, 15000); } })();
+</script>
+
+</body>
+</html>
