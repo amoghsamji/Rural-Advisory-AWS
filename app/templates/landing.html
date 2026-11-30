@@ -144,6 +144,26 @@
   .stp h3 { font-size: 21px; margin: 4px 0 8px; }
   .stp p { margin: 0; color: var(--muted); font-size: 15px; }
 
+  .channels-line { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 18px; font-size: 14px; color: rgba(255,255,255,.75); }
+  .channels-line a { color: rgba(255,255,255,.75); text-decoration: none; border-bottom: 1px dashed rgba(255,255,255,.35); }
+  .channels-line a:hover { color: #fff; }
+  .channels-line i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
+  .channels-line i.live { background: #5FD38A; box-shadow: 0 0 0 3px rgba(95,211,138,.2); }
+  .channels-line i.pilot { background: var(--marigold); box-shadow: 0 0 0 3px rgba(242,182,50,.2); }
+  .channel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 56px; }
+  .channel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; }
+  .ch-head { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
+  .ch-ico { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; color: #fff; flex: none; }
+  .ch-ico svg { width: 24px; height: 24px; }
+  .ch-ico.tg { background: #229ED9; } .ch-ico.wa { background: #25D366; }
+  .channel h3 { font-size: 22px; }
+  .status { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+  .status.live { background: var(--leaf-soft); color: var(--forest-2); }
+  .status.pilot { background: #FCEFC9; color: #7A5205; }
+  .channel p { margin: 0; color: var(--muted); font-size: 15px; }
+  .channel p.next { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 14px; }
+  .channel p.next b { color: var(--ink); }
+
   /* ---------- example ---------- */
   .example-grid { display: grid; grid-template-columns: .85fr 1.15fr; gap: 40px; align-items: start; margin-top: 48px; }
   .profile { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; box-shadow: var(--shadow); position: sticky; top: 88px; }
@@ -312,7 +332,7 @@
     .nav-links a:not(.btn) { display: none; }
     .hero { padding-top: 48px; }
     .hero-proof { grid-template-columns: 1fr 1fr; gap: 18px; }
-    .stats, .scheme-grid, .trust-grid, .aws-table, .rates, .split-ai { grid-template-columns: 1fr; }
+    .stats, .scheme-grid, .trust-grid, .aws-table, .rates, .split-ai, .channel-grid { grid-template-columns: 1fr; }
     .kv { grid-template-columns: 1fr 1fr; }
     .steps { grid-template-columns: 1fr; }
     .cta-band { padding: 44px 24px; }
@@ -375,6 +395,10 @@
           Open on Telegram
         </a>
         <a class="btn btn-ghost" href="#aws">See the AWS architecture ↓</a>
+      </div>
+      <div class="channels-line">
+        <span><i class="live"></i>Telegram · live for everyone</span>
+        <a href="#channels"><i class="pilot"></i>WhatsApp · feasibility pilot</a>
       </div>
       <div class="hero-proof">
         <div><b>5</b>languages, voice &amp; text</div>
@@ -440,7 +464,7 @@
     <div class="arch reveal">
       <div class="arch-grid">
         <div class="lane actors">
-          <div class="actor"><div class="e">👩‍🌾</div><b>Entrepreneur</b><span>Telegram voice / text</span></div>
+          <div class="actor"><div class="e">👩‍🌾</div><b>Entrepreneur</b><span>Telegram · WhatsApp (pilot)</span></div>
           <div class="actor"><div class="e">🧑‍💼</div><b>Field officer</b><span>Browser</span>
             <div class="svc apigw" style="margin-top:10px;text-align:left"><div class="mono c-net">API</div><div><b>API Gateway</b><span>HTTPS</span></div></div>
           </div>
@@ -457,6 +481,8 @@
               <div>Qdrant RAG search</div>
               <div>DPR PDF builder</div>
               <div>Officer dashboard</div>
+              <div>WhatsApp gateway (pilot)</div>
+              <div>Applications database</div>
             </div>
           </div>
           <div class="iam">🔐 One IAM instance role · least privilege · no access keys on disk</div>
@@ -531,7 +557,7 @@
   <div class="wrap">
     <p class="eyebrow">How it works</p>
     <h2 id="how-title">Five steps, one conversation.</h2>
-    <p class="section-lede">No app to install, no forms, no English. Saathi lives on Telegram, which people already use.</p>
+    <p class="section-lede">No app to install, no forms, no English. Saathi lives in the messaging apps people already use: Telegram today, with WhatsApp in a feasibility pilot.</p>
     <div class="steps">
       <div class="stp reveal">
         <div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
@@ -557,6 +583,24 @@
         <div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>
         <div class="k">05 · Verify</div><h3>Officer sign-off</h3>
         <p>The application reaches a field officer for a geo-tagged site visit and sanction.</p>
+      </div>
+    </div>
+
+    <div class="channel-grid" id="channels">
+      <div class="channel reveal">
+        <div class="ch-head">
+          <div class="ch-ico tg"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.2-8.3c.4-.4-.1-.6-.6-.2L6.1 13 1.2 11.5c-1-.3-1.1-1 .2-1.5L20.5 2.7c.9-.3 1.7.2 1.4 1.6z"/></svg></div>
+          <div><h3>Telegram</h3><span class="status live">Live · open to everyone</span></div>
+        </div>
+        <p>The full experience, available now: voice notes in five languages, follow-up questions, the DPR PDF and a spoken summary. Anyone can try it from the button above.</p>
+      </div>
+      <div class="channel reveal">
+        <div class="ch-head">
+          <div class="ch-ico wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s1 2.6 1.1 2.7c.1.2 1.9 2.9 4.6 4 1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.5-.3z"/></svg></div>
+          <div><h3>WhatsApp</h3><span class="status pilot">Feasibility pilot</span></div>
+        </div>
+        <p>The same conversation engine already runs over WhatsApp, through a linked-device gateway hosted on our EC2 server. It proves the flow works end to end on the app most rural users have. The demo number is shared on request.</p>
+        <p class="next"><b>Next:</b> move to the official WhatsApp Business Platform (Meta Cloud API or AWS End User Messaging Social). Our webhook already supports the official message format.</p>
       </div>
     </div>
   </div>
@@ -799,7 +843,7 @@
         <a href="/health">Status</a>
       </nav>
     </div>
-    <p class="disclaimer">Advisory output is guidance, not a loan sanction. Final approval rests with the bank or agency. Example figures above are computed by the finance engine for a sample applicant; actual eligibility depends on verified documents.</p>
+    <p class="disclaimer">The WhatsApp channel is a feasibility pilot running through a linked-device gateway; it is not affiliated with or endorsed by WhatsApp or Meta. Advisory output is guidance, not a loan sanction. Final approval rests with the bank or agency. Example figures above are computed by the finance engine for a sample applicant; actual eligibility depends on verified documents.</p>
   </div>
 </footer>
 

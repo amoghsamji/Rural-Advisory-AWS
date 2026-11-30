@@ -55,3 +55,4 @@
 - Added a public landing page at `/`. The officer dashboard moved to `/admin`.
 - Demo account passwords now come from SSM in production instead of hard-coded defaults.
 - Added AWS deploy automation (`deploy/aws/`).
+- **WhatsApp feasibility pilot:** the same conversation engine runs over WhatsApp through a linked-device gateway (Evolution API) in private containers on the EC2 instance. It shows the flow works on the channel most rural users already have. Production will move to the official WhatsApp Business Platform (Meta Cloud API or AWS End User Messaging Social); the webhook already parses the official format.

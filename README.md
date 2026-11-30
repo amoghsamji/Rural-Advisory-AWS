@@ -25,6 +25,8 @@ Built for the **Techfest × AWS "Campus to Cloud" Hackathon 2026**. More detail:
 
 Deploy everything with one re-runnable script: `bash deploy/aws/deploy.sh` (see [deploy/aws/](deploy/aws/)).
 
+**Channels:** Telegram is live for everyone. WhatsApp runs as a **feasibility pilot** through a linked-device gateway (Evolution API) in private containers on the same EC2 instance; production will use the official WhatsApp Business Platform. The WhatsApp pilot is not affiliated with or endorsed by WhatsApp or Meta.
+
 ---
 
 A conversational AI advisory and financial structuring platform designed to bridge the formal credit gap for hyper-local business owners and rural micro-entrepreneurs across India.

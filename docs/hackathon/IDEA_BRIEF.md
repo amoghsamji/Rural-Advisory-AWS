@@ -26,7 +26,7 @@ NSO's All-India Debt & Investment Survey (NSS 77th round) shows the gap. About a
 
 ## How it works
 
-1. **Speak.** The user opens the Telegram bot, picks a language and sends a voice note or text, for example: "I want to start a 2-cow dairy in Belagavi for 2 lakh."
+1. **Speak.** The user opens the Telegram bot, picks a language and sends a voice note or text, for example: "I want to start a 2-cow dairy in Belagavi for 2 lakh." The same flow also runs on WhatsApp as a feasibility pilot, ahead of a move to the official WhatsApp Business Platform.
 2. **Answer.** The bot asks only for what is missing (trade, district, project cost, age, social category) and never guesses a number.
 3. **Match.** A deterministic Python finance engine applies official scheme rules: PMEGP subsidy ceilings, SCA loan tiers (for example, the ₹1.25 lakh cap on micro-finance loans), margin money and moratoriums. It compares the user's cost to the **NABARD Unit Cost Booklet 2026-27** and flags anything far off.
 4. **Receive.** The bot sends back a **bank-ready DPR PDF** with a 5-year cash flow, EMI schedule and DSCR, plus a short spoken summary in the user's language.
