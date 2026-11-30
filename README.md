@@ -24,7 +24,7 @@ A villager sends a **voice note in their own language**. Gram Udyam Saathi asks 
 | **Amazon EC2** + Elastic IP | Runs the Dockerised app: Telegram worker, WhatsApp gateway, vector search, finance engine, website, officer portal |
 | **Amazon API Gateway** (HTTP API) | Public HTTPS endpoint for the website and officer portal |
 | **Amazon Polly** | Neural Hindi and Indian-English voice replies |
-| **Amazon Bedrock** (Nova Lite) | Primary language model, with automatic fallback to Gemini, then templates ([status](docs/hackathon/BUILD_SUMMARY.md#6-status-and-honest-limits-at-submission)) |
+| **Amazon Bedrock** (Nova Lite) | Primary language model, with automatic fallback to Gemini, then templates |
 | **Amazon S3** | Encrypted, private archive of every DPR |
 | **AWS Systems Manager** | Parameter Store for secrets, Session Manager for shell access (no SSH port) |
 | **Amazon CloudWatch Logs** | App and WhatsApp-gateway logs |

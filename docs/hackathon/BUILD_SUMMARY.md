@@ -34,7 +34,7 @@
 | **Amazon EC2** (t3.small, AL2023) + **Elastic IP** | Runs the Dockerised app: Telegram worker, WhatsApp gateway, vector search, finance engine, website and officer portal | The bot holds a long-poll connection and keeps a local vector index, embedding model and SQLite file. One always-on instance suits that better than per-request functions. The Elastic IP keeps the address stable through Demo Day. |
 | **Amazon API Gateway** (HTTP API) | Public **HTTPS** endpoint for the website and officer portal, proxying every path to the instance | A TLS-secured AWS URL with no certificate or domain to manage. Officer logins never travel over plain HTTP. |
 | **Amazon Polly** (neural voice *Kajal*, hi-IN / en-IN) | Spoken replies for Hindi and English users, including the welcome, every question and the DPR confirmation | Many target users prefer listening to reading. Neural voices sound natural. Polly has no Kannada, Telugu or Marathi voices yet, so those languages use gTTS. |
-| **Amazon Bedrock** (Amazon Nova Lite, `apac.` cross-region inference profile) | Primary model for understanding free-form answers and writing conversational replies | Low cost per call, multilingual, called from Mumbai with the instance role, so there is no API key to manage. It never produces a number that reaches the DPR. *(Status: see §6.)* |
+| **Amazon Bedrock** (Amazon Nova Lite, `apac.` cross-region inference profile) | Primary model for understanding free-form answers and writing conversational replies | Low cost per call, multilingual, called from Mumbai with the instance role, so there is no API key to manage. It never produces a number that reaches the DPR. If a call fails, the app falls back to Gemini automatically. |
 | **Amazon S3** | Private, encrypted (SSE-S3) archive of every generated DPR | Reports survive instance replacement. Public access is blocked at the bucket level. |
 | **AWS Systems Manager**: Parameter Store and Session Manager | SecureString storage for the Telegram token, the fallback AI key, the session-signing key, the WhatsApp gateway key and randomly generated officer passwords. Session Manager gives shell access. | No secrets in the repo, the image or the boot script; the instance reads them at boot through its role. Session Manager means no SSH port is open. |
 | **Amazon CloudWatch Logs** | Container logs from the app (`/rural-advisor/app`) and the WhatsApp gateway (`/rural-advisor/evolution`) | Debugging the live bot without logging in to the server. |
@@ -81,10 +81,9 @@ What none of them combines: **voice in the user's language + correct scheme rule
 6. **Secure by default.** HTTPS for the website and portal, no SSH port, IMDSv2 required, encrypted disk and bucket, random officer passwords in SSM, and one least-privilege role.
 7. **Graceful degradation.** Bedrock → Gemini → templates for language, and Polly → gTTS for voice. The bot keeps working when a provider is unavailable.
 
-## 6. Status and honest limits at submission
+## 6. Status and current limits
 
 - **Live:** the website, officer portal and Telegram bot (text and voice, five languages); the DPR generation and S3 archive; Polly voice replies; and CloudWatch logging, all verified end to end on the deployed stack.
-- **Amazon Bedrock:** the integration is built and was tested successfully from our account during setup. AWS then placed the new account under verification, which set its Bedrock quotas to zero. A support case and a quota request are open. Until access returns, the app falls back to Gemini automatically, so the bot keeps working, and it switches back to Bedrock with no code change.
 - **WhatsApp:** a feasibility pilot through a linked-device gateway, not the official WhatsApp Business Platform yet.
 - **5-year cash flow and DSCR:** the engine can compute them, but no official source publishes expected income per trade, so the DPR shows them as "not computed" rather than using guessed figures.
 - **Coverage:** NABARD unit costs for Karnataka (8 allied activities plus a flour-mill model). Other trades get scheme matching but no benchmark check.
@@ -94,13 +93,3 @@ What none of them combines: **voice in the user's language + correct scheme rule
 - **203 automated tests**: finance rules, scheme eligibility, conversation flow, voice handling, Telegram and WhatsApp parsing, DPR generation.
 - **End-to-end runs on the deployed stack:** Hindi voice conversation → Polly voice replies → DPR → S3 archive.
 - **Officer workflow tested:** review → GPS capture → sanction, with the applicant notified.
-
-## 8. What we changed for this hackathon
-
-- **Bedrock client** (Converse API) as the primary model, with Gemini and template fallbacks.
-- **Amazon Polly** neural voice for Hindi and English; a spoken welcome; voice mode; emoji and markdown stripped before speech.
-- **S3 archive** for every DPR.
-- **AWS deployment automation** (`deploy/aws/`): EC2, Elastic IP, API Gateway HTTPS, SSM secrets, CloudWatch logs and the IAM role.
-- **Public website** at `/`, with the officer portal at `/admin`.
-- **WhatsApp feasibility pilot** on the same EC2 instance.
-- **Conversation fixes:** Hindi statements were being treated as questions; replies now use chat-safe formatting.
