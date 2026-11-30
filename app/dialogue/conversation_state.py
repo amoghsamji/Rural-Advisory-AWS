@@ -21,6 +21,7 @@ from app.telegram.client import (
 from app.voice.voice_service import transcribe_audio, synthesize_speech
 from app.ai.extraction import extract_entrepreneur_details, generate_advisory_message
 from app.dialogue import intake
+from app.dialogue.chat_format import to_chat_markdown
 from app.finance.benchmarks import get_trade_benchmark
 from app.finance.calculator import calculate_financial_structure, validate_project_cost
 from app.dpr.generator import generate_dpr_pdf
@@ -290,6 +291,7 @@ def detect_message_language(text: str) -> Optional[str]:
 
 def send_channel_text(beneficiary, text: str, reply_markup: Optional[Dict[str, Any]] = None):
     """Dispatch outbound message to beneficiary's active channel (Telegram or WhatsApp)."""
+    text = to_chat_markdown(text)
     if getattr(beneficiary, "primary_channel", "") == "telegram" and beneficiary.telegram_chat_id:
         send_telegram_text(beneficiary.telegram_chat_id, text, reply_markup=reply_markup)
     else:
@@ -870,12 +872,23 @@ def _send(beneficiary, text: str, lang: str, from_voice: bool, speak_all: bool =
         _send_voice_audio_reply(beneficiary, text, lang, max_lines=None if speak_all else 3)
 
 
+# Whole-word question markers. English words must match exactly ("how" is not "show"); Indic words may carry
+# suffixes (ಯಾವುದು, कौनसा), so they match as word prefixes. The Marathi "का" (why) is left out on purpose:
+# in Hindi "का" means "of" ("गायों का डेरी"), so it made ordinary Hindi statements look like questions.
+_QUESTION_EXACT = {"what", "how", "which", "why", "when", "where", "who", "ఏ"}
+_QUESTION_PREFIX = (
+    "ಏನು", "ಹೇಗೆ", "ಯಾವ", "ಏಕೆ",
+    "क्या", "कैसे", "कौन", "क्यों", "कहाँ",
+    "ఏమి", "ఎలా", "ఎందుకు",
+    "काय", "कसे", "कोणत",
+)
+_WORD = re.compile(r"[^\s.,!;:\"'()\[\]।॥]+")
+
+
 def _looks_like_question(text: str) -> bool:
-    lower = text.lower()
-    return "?" in text or any(w in lower for w in (
-        "what", "how", "which", "why", "ಏನು", "ಹೇಗೆ", "ಯಾವ", "ಏಕೆ", "क्या", "कैसे", "कौन", "क्यों",
-        "ఏమి", "ఎలా", "ఏ ", "ఎందుకు", "काय", "कसे", "कोणत", "का ",
-    ))
+    if "?" in text:
+        return True
+    return any(w in _QUESTION_EXACT or w.startswith(_QUESTION_PREFIX) for w in _WORD.findall(text.lower()))
 
 
 def _prompt_intake(db, beneficiary, context: Dict[str, Any], lang: str, from_voice: bool, prefix: str = ""):
