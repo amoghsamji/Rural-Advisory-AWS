@@ -1,6 +1,6 @@
 # Build Summary: Gram Udyam Saathi on AWS
 
-**Live prototype:** http://__ELASTIC_IP__/ · **Code:** https://github.com/amoghsamji/Rural-Advisory-AWS · **Region:** ap-south-1 (Mumbai)
+**Live prototype:** http://13.235.131.228/ · **Code:** https://github.com/amoghsamji/Rural-Advisory-AWS · **Region:** ap-south-1 (Mumbai)
 
 ## Architecture
 
