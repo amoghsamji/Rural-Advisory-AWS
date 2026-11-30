@@ -2,7 +2,7 @@
 
 **Techfest 2026-27 · Campus to Cloud Hackathon sponsored by AWS**
 
-**Live prototype:** http://__ELASTIC_IP__/ · **Telegram bot:** https://t.me/__BOT_USERNAME__ · **Code:** https://github.com/amoghsamji/Rural-Advisory
+**Live prototype:** http://__ELASTIC_IP__/ · **Telegram bot:** https://t.me/__BOT_USERNAME__ · **Code:** https://github.com/amoghsamji/Rural-Advisory-AWS
 
 ---
 
