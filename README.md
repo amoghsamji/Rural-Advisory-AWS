@@ -1,13 +1,33 @@
-# 🌾 Rural Micro-Enterprise AI Advisory & Financial Structuring Platform
+# 🌾 Gram Udyam Saathi: Rural Enterprise Advisor on AWS
 
-[![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.14-blue.svg)](https://www.python.org/)
+[![AWS](https://img.shields.io/badge/AWS-ap--south--1%20(Mumbai)-FF9900.svg)](https://gnq1a11oqi.execute-api.ap-south-1.amazonaws.com/)
+[![Python](https://img.shields.io/badge/Python-3.11-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688.svg)](https://fastapi.tiangolo.com/)
-[![Telegram](https://img.shields.io/badge/Telegram-Bot%20API-0088cc.svg)](https://core.telegram.org/bots/api)
-[![WhatsApp](https://img.shields.io/badge/WhatsApp-Cloud%20API-25D366.svg)](https://developers.facebook.com/docs/whatsapp/cloud-api)
+[![Telegram](https://img.shields.io/badge/Telegram-Bot%20API-0088cc.svg)](https://t.me/Rural_Advisor_Bot)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/Test%20Suite-88%20Passed-brightgreen.svg)]()
+[![Tests](https://img.shields.io/badge/Test%20Suite-188%20Passed-brightgreen.svg)]()
 
-A production-ready, **100% zero-cost-tier** conversational AI advisory and financial structuring platform designed to bridge the formal credit gap for hyper-local business owners and rural micro-entrepreneurs across India.
+**Live site:** https://gnq1a11oqi.execute-api.ap-south-1.amazonaws.com/ · **Try the bot:** https://t.me/Rural_Advisor_Bot
+
+Built for the **Techfest × AWS "Campus to Cloud" Hackathon 2026**. More detail: [Idea brief](docs/hackathon/IDEA_BRIEF.md) · [Build summary](docs/hackathon/BUILD_SUMMARY.md)
+
+## ☁️ Running on AWS
+
+| Service | Role |
+|---|---|
+| **Amazon Bedrock** (Nova Lite) | Primary LLM: understands the user's answers and writes the advice. Gemini, then fixed templates, take over if a call fails. |
+| **Amazon Polly** | Neural Hindi and Indian-English voice replies |
+| **Amazon EC2** + Elastic IP | Runs the Dockerised app, Telegram worker and vector search |
+| **Amazon API Gateway** | Public HTTPS endpoint for the site and officer dashboard |
+| **Amazon S3** | Encrypted, private archive of every DPR PDF |
+| **SSM Parameter Store** / **Session Manager** | Secrets, and shell access without SSH |
+| **IAM** + **CloudWatch Logs** | One instance role (no stored keys) and live app logs |
+
+Deploy everything with one re-runnable script: `bash deploy/aws/deploy.sh` (see [deploy/aws/](deploy/aws/)).
+
+---
+
+A conversational AI advisory and financial structuring platform designed to bridge the formal credit gap for hyper-local business owners and rural micro-entrepreneurs across India.
 
 The platform operates natively on **Telegram** and **Meta WhatsApp Cloud API** (supporting spoken voice notes and text in **Kannada, Hindi, Telugu, Marathi, and English**). It deterministically structures subsidized government credit schemes, validates financial feasibility against **NABARD unit-cost benchmarks**, compiles bank-ready **Detailed Project Report (DPR)** PDFs with 5-year cash-flow and DSCR projections, and provides State Channelizing Agency (SCA) field officers with a real-time geo-verification and loan sanction console.
 
