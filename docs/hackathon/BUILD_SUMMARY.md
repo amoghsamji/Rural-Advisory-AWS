@@ -1,12 +1,14 @@
 # Build Summary: Gram Udyam Saathi on AWS
 
-**Live prototype:** http://13.235.131.228/ · **Code:** https://github.com/amoghsamji/Rural-Advisory-AWS · **Region:** ap-south-1 (Mumbai)
+**Live prototype:** https://gnq1a11oqi.execute-api.ap-south-1.amazonaws.com/ · **Code:** https://github.com/amoghsamji/Rural-Advisory-AWS · **Region:** ap-south-1 (Mumbai)
 
 ## Architecture
 
 ```
  Farmer (Telegram voice/text)            Judges / officers (browser)
             │                                       │
+            │                                       ▼  HTTPS
+            │                         Amazon API Gateway (HTTP API)
             ▼                                       ▼  HTTP :80 (Elastic IP)
  ┌──────────────────────── Amazon EC2 (t3.small, Amazon Linux 2023, Docker) ────────────────────────┐
  │  FastAPI app                                                                                     │
@@ -30,6 +32,7 @@
 | **Amazon Bedrock** (Amazon Nova Lite via the `apac.` cross-region inference profile) | Understands farmers' free-form answers in Kannada, Hindi, Telugu, Marathi and English. Extracts trade, district and amounts as JSON, and writes the advisory text. | Low cost per call, strong Indic multilingual output, and called from Mumbai with no API key to manage. The model only handles language: all figures come from deterministic code, so model mistakes can't change the money. |
 | **Amazon Polly** (neural voice Kajal, hi-IN / en-IN) | Spoken replies for Hindi and English users. | Many users prefer listening to reading. Neural voices sound natural. Kannada, Telugu and Marathi fall back to gTTS, because Polly does not yet offer those languages. |
 | **Amazon EC2** (t3.small, AL2023) + **Elastic IP** | Runs the Dockerised FastAPI app, the Telegram polling worker, embedded Qdrant and the dashboards. | The bot holds a long-poll connection and keeps a local vector index and SQLite file, which suits one always-on instance better than per-request functions. The Elastic IP gives a stable URL through Demo Day. |
+| **Amazon API Gateway** (HTTP API) | Public HTTPS endpoint for the landing page and officer dashboard, proxying every path to the instance. | Gives a TLS-secured AWS URL for officer logins without managing certificates on the box. |
 | **Amazon S3** | Durable, encrypted (SSE-S3), fully private archive of every generated DPR PDF. | Reports survive instance replacement. Public access is blocked at the bucket level. |
 | **AWS Systems Manager Parameter Store** | SecureString storage for the Telegram token, the fallback Gemini key, the session signing key and randomly generated officer passwords. | No secrets in the repo, the AMI or user-data. The instance reads them at boot through its role. |
 | **AWS Systems Manager Session Manager** | Shell access to the instance. | No SSH port open. The security group allows only HTTP 80. |
@@ -41,7 +44,7 @@
 1. **LLM for language, code for money.** Loan caps, subsidies, EMI (reducing balance), DSCR and the 5-year projection are computed in Python and covered by automated tests, including edge cases such as the ₹1,40,000 tier boundary where the ₹1.25 lakh statutory cap overrides a naive 90% calculation. Bedrock never produces a number that reaches the PDF.
 2. **Grounded in cited sources.** Unit costs come from the NABARD Karnataka Unit Cost Booklet 2026-27 and scheme rules from MoMSME PMEGP guidelines. Each DPR cites its source. With `REAL_DATA_ONLY=true`, trades without an official benchmark return "data not available" instead of a guess.
 3. **Provider fallback.** Bedrock is primary. If a call fails, the app falls back to Gemini, then to deterministic templates, so the bot always answers.
-4. **One-command, re-runnable deploy.** `deploy/aws/deploy.sh` creates the bucket, secrets, IAM role, security group, instance and Elastic IP, and is safe to run again. `--redeploy` swaps in a fresh instance built from the latest commit.
+4. **One-command, re-runnable deploy.** `deploy/aws/deploy.sh` creates the bucket, secrets, IAM role, security group, instance, Elastic IP and API Gateway HTTPS endpoint, and is safe to run again. `--redeploy` swaps in a fresh instance built from the latest commit.
 5. **Free-plan friendly.** One small instance, a pay-per-call model and a few MB of S3, well within the AWS Free Plan credits.
 
 ## What changed for this hackathon

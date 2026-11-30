@@ -10,6 +10,7 @@
 #   IAM role + instance profile: Bedrock, Polly, S3 (that bucket), SSM params, CloudWatch Logs, Session Manager
 #   Security group: HTTP 80 open, no SSH (use Session Manager)
 #   EC2 t3.small on Amazon Linux 2023 + Elastic IP
+#   API Gateway HTTP API: the public HTTPS URL, proxying to the instance
 set -euo pipefail
 
 APP="rural-advisor"
@@ -134,10 +135,26 @@ if [ -z "$ALLOC" ] || [ "$ALLOC" = "None" ]; then
 fi
 aws ec2 associate-address --allocation-id "$ALLOC" --instance-id "$INSTANCE" --allow-reassociation >/dev/null
 IP=$(aws ec2 describe-addresses --allocation-ids "$ALLOC" --query 'Addresses[0].PublicIp' --output text)
+ORIGIN_HOST="ec2-${IP//./-}.${REGION}.compute.amazonaws.com"
+
+# ---------- API Gateway (HTTPS front door) ----------
+# HTTP API proxying every path to the instance's public DNS name, which follows the Elastic IP across redeploys.
+API_ID=$(aws apigatewayv2 get-apis --query "Items[?Name=='${APP}'].ApiId" --output text)
+if [ -z "$API_ID" ] || [ "$API_ID" = "None" ]; then
+  API_ID=$(aws apigatewayv2 create-api --name "$APP" --protocol-type HTTP --query ApiId --output text)
+  INTEG=$(aws apigatewayv2 create-integration --api-id "$API_ID" --integration-type HTTP_PROXY --integration-method ANY \
+    --integration-uri "http://${ORIGIN_HOST}" --payload-format-version 1.0 --timeout-in-millis 30000 \
+    --request-parameters 'overwrite:path=$request.path' --query IntegrationId --output text)
+  aws apigatewayv2 create-route --api-id "$API_ID" --route-key '$default' --target "integrations/$INTEG" >/dev/null
+  aws apigatewayv2 create-stage --api-id "$API_ID" --stage-name '$default' --auto-deploy >/dev/null
+fi
+API_URL=$(aws apigatewayv2 get-api --api-id "$API_ID" --query ApiEndpoint --output text)
+log "API Gateway $API_ID -> http://${ORIGIN_HOST}"
 
 log "Done. Instance $INSTANCE"
-echo "   Live URL (ready in ~6-8 min while the image builds): http://${IP}/"
-echo "   Health:  http://${IP}/health"
+echo "   Live URL (ready in ~6-8 min while the image builds): ${API_URL}/"
+echo "   Direct:  http://${ORIGIN_HOST}/  (http://${IP}/)"
+echo "   Health:  ${API_URL}/health"
 echo "   Logs:    CloudWatch Logs group /${APP}/app"
 echo "   Shell:   aws ssm start-session --target $INSTANCE"
 echo "   Officer passwords: aws ssm get-parameter --with-decryption --name ${PARAM_PATH}DEMO_ADMIN_PASSWORD --query Parameter.Value --output text"
