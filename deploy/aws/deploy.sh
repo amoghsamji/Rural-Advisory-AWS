@@ -51,7 +51,7 @@ put_secret() { # name value
 put_secret TELEGRAM_BOT_TOKEN "$(env_val TELEGRAM_BOT_TOKEN)"
 put_secret GEMINI_API_KEY "$(env_val GEMINI_API_KEY)"
 # Fresh random secrets for the public deployment (only created once)
-for name in AUTH_SECRET_KEY DEMO_ADMIN_PASSWORD DEMO_OFFICER_PASSWORD; do
+for name in AUTH_SECRET_KEY DEMO_ADMIN_PASSWORD DEMO_OFFICER_PASSWORD EVOLUTION_API_KEY; do
   if ! aws ssm get-parameter --name "${PARAM_PATH}${name}" >/dev/null 2>&1; then
     put_secret "$name" "$(openssl rand -base64 24 | tr -d '/+=' | cut -c1-20)"
   fi
