@@ -166,7 +166,7 @@ def _link(url: str, text: str) -> str:
 
 
 def sources_rows(statuses: Dict[str, Dict[str, Any]]) -> str:
-    """One card per scheme: status, dates, official links, archived copies and the verification log."""
+    """One card per scheme: status, dates, official links and archived copies."""
     cards = []
     for code in SCHEME_FILES:
         st = statuses.get(code)
@@ -180,9 +180,6 @@ def sources_rows(statuses: Dict[str, Dict[str, Any]]) -> str:
             live = LIVE_TEXT.get(src.get("live_result"), "")
             live = f' <small>({escape(live)})</small>' if live else ""
             links.append(f"<li>{_link(src.get('url'), title)}{archive}{live}</li>")
-        log = "".join(
-            f"<li><span>{escape(display_date(e.get('date')))}</span> {escape(e.get('by', ''))}: {escape(e.get('what', ''))}</li>"
-            for e in st.get("verification_log", []))
         valid = (f"<div><span>Valid until</span><b>{escape(display_date(st['valid_until']))}</b></div>"
                  if st.get("valid_until") else "")
         note = f'<p class="src-note">{escape(st["validity_note"])}</p>' if st.get("validity_note") else ""
@@ -196,7 +193,6 @@ def sources_rows(statuses: Dict[str, Dict[str, Any]]) -> str:
             f'<div><span>Next review by</span><b>{escape(display_date(st.get("review_by")))}</b></div>'
             f'{valid}</div>{note}'
             f'<ul class="src-links">{"".join(links)}</ul>'
-            f'<details><summary>Who verified it, and when</summary><ul class="src-log">{log}</ul></details>'
             f'</div>')
     return "\n".join(cards)
 
