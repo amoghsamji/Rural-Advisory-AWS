@@ -2,6 +2,7 @@ import json
 import os
 import pytest
 from app.retrieval.router import execute_authoritative_routing
+from app.retrieval.service import retrieve_evidence
 
 """
 Phase 7 Step 8: Cryptographic Data Lineage & Provenance Traceability.
@@ -52,28 +53,26 @@ def test_dairy_data_lineage_to_manifest():
 
 def test_flour_mill_data_lineage_to_manifest():
     """
-    Trace Flour Mill non-farm project profile to Project SAMADHAN manifest entry.
+    The flour mill profile is a non-government project report: it stays traceable to its manifest entry,
+    but it is labelled as such and the verified retrieval never serves it as official evidence.
     """
     manifest = load_manifest()
     manifest_sources = {s["source_id"]: s for s in manifest["sources"]}
+    meta = manifest_sources["SAMADHAN_FLOUR_MILL_PROJECT_PROFILE"]
+    assert meta["verification_status"] == "NON_GOVERNMENT_REFERENCE"
+    assert "not a government" in meta["organization"]
 
     res = execute_authoritative_routing("What is the official project cost for a flour mill?", language="english")
-    assert res["retrieval_used"] is True
+    assert not any("SAMADHAN" in e["source_id"] for e in res["evidence"])
 
-    # Find the SAMADHAN chunk
-    flour_chunks = [e for e in res["evidence"] if "FLOUR_MILL" in e["chunk_id"] or "SAMADHAN" in e["source_id"]]
-    assert len(flour_chunks) > 0
-
-    ev = flour_chunks[0]
-    assert ev["source_id"] in manifest_sources
-    source_meta = manifest_sources[ev["source_id"]]
-
-    assert ev["source_id"] == "SAMADHAN_FLOUR_MILL_PROJECT_PROFILE"
-    assert ev["source_page"] == 5
-    assert ev["publication_year"] == 2020
-    assert ev["cost_nature"] == "HISTORICAL_BENCHMARK_2020"
-    assert ev["document_hash"] == source_meta["sha256"]
-    assert os.path.exists(source_meta["local_path"])
+    unverified = retrieve_evidence("mini flour mill project cost", top_k=5, require_verified=False)
+    flour = [e for e in unverified if e.source_id == "SAMADHAN_FLOUR_MILL_PROJECT_PROFILE"]
+    assert flour, "the labelled chunk is still indexed for the record"
+    ev = flour[0]
+    assert ev.verification_status == "NON_GOVERNMENT_REFERENCE"
+    assert ev.publication_year == 2020
+    assert ev.cost_nature == "HISTORICAL_BENCHMARK_2020"
+    assert ev.document_hash == meta["sha256"]
 
 def test_aidis_data_lineage_to_manifest():
     """

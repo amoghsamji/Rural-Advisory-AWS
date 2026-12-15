@@ -16,7 +16,6 @@ from app.retrieval.router import (
     QueryIntent,
 )
 from app.finance.repository import benchmark_repository
-from app.finance.calculator import calculate_financial_structure
 from app.config import settings
 from tests.intake_helpers import complete_intake
 
@@ -81,31 +80,24 @@ def test_e2e_poultry_flow():
 def test_e2e_flour_mill_flow():
     """
     User: 'I want to start a flour mill.'
-    Verify SAMADHAN source, ₹32.93 lakh, page 5, year 2020, HISTORICAL_BENCHMARK_2020,
-    historical warning present, no claim of 2026 market quote, never 3.11L.
+    The only flour mill figure is a non-government 2020 project report: the bot never presents it as official
+    evidence, and the benchmark repository labels it (₹32.93 lakh, page 5, 2020, historical warning).
     """
     query = "What is the project cost of a mini flour mill?"
     res = execute_authoritative_routing(query, language="english")
+    assert not any(e["source_id"] == "SAMADHAN_FLOUR_MILL_PROJECT_PROFILE" for e in res["evidence"])
+    assert "32.93" not in res["answer"]
 
-    assert res["retrieval_used"] is True
-    evidence = res["evidence"]
-    assert any(e["source_id"] == "SAMADHAN_FLOUR_MILL_PROJECT_PROFILE" for e in evidence)
-    assert any(e["publication_year"] == 2020 for e in evidence)
-    assert any(e["cost_nature"] == "HISTORICAL_BENCHMARK_2020" for e in evidence)
-
-    # Historical warning must be present in response
-    assert "2020" in res["answer"]
-    assert ("historical" in res["answer"].lower() or "quotation" in res["answer"].lower() or "note" in res["answer"].lower())
-
-    # Check repository benchmark
     bench = benchmark_repository.get_benchmark("mini flour mill", real_data_only=True)
     assert bench["project_cost"] == 3293000.0
     assert bench["project_cost"] != 311000.0
     assert bench["source_id"] == "SAMADHAN_FLOUR_MILL_PROJECT_PROFILE"
+    assert bench["source_nature"] == "NON_GOVERNMENT_REFERENCE"
+    assert "not a government" in bench["source_organization"]
+    assert "non-government" in bench["summary"]
     assert bench["source_page"] == 5
     assert bench["publication_year"] == 2020
     assert bench["benchmark_status"] == "HISTORICAL_BENCHMARK"
-    assert "historical_warning" in bench
     assert "2020" in bench["historical_warning"]
 
 # ------------------------------------------------------------
@@ -203,7 +195,8 @@ def test_e2e_mixed_query():
     exact mathematical values preserved.
     """
     query = "I want to start a dairy with two cows. What will it cost and what will my EMI be?"
-    res = execute_authoritative_routing(query, language="english", project_cost=229000.0)
+    res = execute_authoritative_routing(query, language="english", project_cost=229000.0,
+                                        profile={"social_category": "sc", "annual_family_income": 200000})
 
     assert res["retrieval_used"] is True
     assert res["financial_engine_used"] is True
@@ -212,12 +205,15 @@ def test_e2e_mixed_query():
     fin = res["financial_result"]
     assert fin is not None
     assert fin["cost"] == 229000.0
-    assert fin["scheme"] == "TERM_LOAN"
+    assert fin["scheme"] == "NSFDC_TERM_LOAN"
     assert fin["loan"] == 206100.0  # 90% of 2,29,000
     assert fin["margin"] == 22900.0 # 10% of 2,29,000
     assert fin["rate"] == 8.0
     assert fin["repayment_months"] == 78
-    assert abs(fin["emi"] - 3397.18) < 1.0
+    assert fin["repayment_quarters"] == 26
+    # Same applicant without a stated category: no corporation loan is chosen for them
+    res_unknown = execute_authoritative_routing(query, language="english", project_cost=229000.0)
+    assert res_unknown["financial_result"] is None
 
 # ------------------------------------------------------------
 # TEST 9 — MULTILINGUAL QUERY

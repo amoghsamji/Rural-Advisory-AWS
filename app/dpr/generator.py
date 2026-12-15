@@ -4,17 +4,46 @@ import io
 import logging
 from datetime import datetime
 from typing import Dict, Any, Optional
-from jinja2 import Environment, FileSystemLoader
 
 logger = logging.getLogger("dpr_generator")
 
-TEMPLATES_DIR = os.path.join(os.path.dirname(__file__), "templates")
-_jinja_env = Environment(loader=FileSystemLoader(TEMPLATES_DIR), autoescape=True)
 
 NOT_PROVIDED = "Not provided"
 GENDER_LABELS = {"male": "Man", "female": "Woman", "transgender": "Transgender"}
 CATEGORY_LABELS = {"general": "General", "sc": "SC", "st": "ST", "obc": "OBC", "minority": "Minority"}
 AREA_LABELS = {"rural": "Rural (Gram Panchayat)", "urban": "Urban (Municipality)"}
+
+
+def _status(scheme: Optional[str]) -> Optional[Dict[str, Any]]:
+    """Freshness status of a scheme at the time the PDF is generated (not when the proposal was saved)."""
+    if not scheme:
+        return None
+    try:
+        from app.sources.status import scheme_status
+        return scheme_status(scheme)
+    except Exception as exc:  # the PDF must still render; it then says nothing about freshness
+        logger.warning(f"Scheme status unavailable for {scheme}: {exc}")
+        return None
+
+
+def _freshness(status: Optional[Dict[str, Any]]) -> str:
+    from app.ai.freshness_text import freshness_line
+    return freshness_line(status, "english").lstrip("📅⚠️ ").strip() if status else ""
+
+
+def _withheld(status: Optional[Dict[str, Any]]) -> bool:
+    return bool(status) and not status.get("show_figures", True)
+
+
+def _source_basis(status: Optional[Dict[str, Any]], fallback: str) -> str:
+    """'<page titles> (dated ...)' from the scheme's verification record."""
+    if not status:
+        return fallback
+    from app.sources.status import display_date
+    titles = "; ".join(s.get("title") or s["source_id"] for s in status.get("sources", []))
+    dated = (f"dated {display_date(status['source_dated'])}" if status.get("source_dated")
+             else (status.get("source_dated_note") or "undated"))
+    return f"{titles} ({dated}); terms checked {display_date(status.get('last_verified_on'))}"
 
 
 def _pmegp_summary(pmegp):
@@ -164,6 +193,13 @@ def _render_reportlab_pdf(proposal: Dict[str, Any], beneficiary: Dict[str, Any],
     schemes = proposal.get("multi_schemes") or {}
     pmegp = schemes.get("pmegp") or {}
     mudra = schemes.get("mudra") or {}
+    corp_status = _status(fin.get("agency") if fin.get("agency") in ("NSFDC", "NBCFDC", "NSTFDC") else None)
+    pmegp_status = _status("PMEGP")
+    mudra_status = _status("MUDRA")
+    if _withheld(corp_status) and fin.get("available"):
+        fin = {**fin, "available": False, "reasons": [
+            f"The official page for {corp_status['label']} changed after this proposal was prepared; its terms are "
+            "being re-verified. The SCA will confirm the current terms."]}
 
     from app.finance.repository import benchmark_repository
     bench = benchmark_repository.get_benchmark(trade_name, district=district_name)
@@ -228,6 +264,8 @@ def _render_reportlab_pdf(proposal: Dict[str, Any], beneficiary: Dict[str, Any],
         story.append(_table(loan_rows, [190, 345]))
         for note in fin.get("notes") or []:
             story.append(Paragraph(f"&bull; {note}", cell_style))
+        if _freshness(corp_status):
+            story.append(Paragraph(f"<i>{_freshness(corp_status)}</i>", cell_style))
     else:
         story.append(Paragraph(" ".join(fin.get("reasons") or ["No concessional corporation loan applies."]), cell_style))
     story.append(Spacer(1, 4))
@@ -243,13 +281,24 @@ def _render_reportlab_pdf(proposal: Dict[str, Any], beneficiary: Dict[str, Any],
     # 5. Other schemes
     story.append(Paragraph("5. Other Government Schemes", heading2_style))
     pmegp_benefit, pmegp_norm = _pmegp_summary(pmegp)
+    if _withheld(pmegp_status):
+        pmegp_benefit, pmegp_norm = ("Figures withheld: the official PMEGP guideline changed and is being re-verified. "
+                                     "Ask the DIC / KVIC office for the current terms."), "Withheld"
+    elif _freshness(pmegp_status):
+        pmegp_benefit += f". <b>{_freshness(pmegp_status)}</b>"
     tiers = ", ".join(mudra.get("possible_tiers") or []) or "—"
+    mudra_text = (f"Collateral-free bank loan (CGFMU guarantee). Category for a loan up to the project cost: {tiers}. "
+                  "Interest rate and own contribution are decided by the bank.")
+    if _withheld(mudra_status):
+        tiers = "Withheld"
+        mudra_text = "Figures withheld: the official MUDRA source changed and is being re-verified. Ask the bank."
+    elif _freshness(mudra_status):
+        mudra_text += f" {_freshness(mudra_status)}"
     scheme_rows = [[_h("Scheme"), _h("What it offers this applicant"), _h("Where to apply")],
                    [Paragraph("<b>PMEGP (KVIC / DIC)</b>", bold_cell_style), Paragraph(pmegp_benefit, cell_style),
                     Paragraph("Online at www.kviconline.gov.in", cell_style)],
                    [Paragraph("<b>MUDRA (PMMY)</b>", bold_cell_style),
-                    Paragraph(f"Collateral-free bank loan (CGFMU guarantee). Category for a loan up to the project cost: {tiers}. "
-                              "Interest rate and own contribution are decided by the bank.", cell_style),
+                    Paragraph(mudra_text, cell_style),
                     Paragraph("Any bank branch or the Udyamimitra portal", cell_style)]]
     story.append(_table(scheme_rows, [110, 290, 135]))
     story.append(Spacer(1, 6))
@@ -262,20 +311,19 @@ def _render_reportlab_pdf(proposal: Dict[str, Any], beneficiary: Dict[str, Any],
     if has_official_benchmark:
         prov_rows.append([Paragraph("Reference project cost", cell_style), Paragraph(format_inr(bench["total_cost"]), bold_cell_style),
                           Paragraph(ref_source, cell_style),
-                          Paragraph("Official Benchmark" if is_nabard else "Historical Model Profile", cell_style)])
+                          Paragraph("Official Benchmark" if is_nabard else "Non-government reference", cell_style)])
     if fin.get("available"):
-        corp_source = {"NSFDC": "nsfdc.nic.in scheme & eligibility pages (updated 23.09.2026)",
-                       "NBCFDC": "NBCFDC Pattern of Finance (w.e.f. 01.04.2025)",
-                       "NSTFDC": "nstfdc.tribal.gov.in Term Loan / AMSY pages (undated)"}.get(fin["agency"], fin["agency"])
+        corp_source = _source_basis(corp_status, fin["agency"])
         prov_rows.append([Paragraph("Loan share, ceiling, interest, repayment", cell_style),
                           Paragraph(f"{fin['loan_pct']:g}%, {fin['rate']:g}%", bold_cell_style),
                           Paragraph(corp_source, cell_style), Paragraph("Scheme Rule", cell_style)])
         prov_rows.append([Paragraph("Quarterly instalment", cell_style), Paragraph(format_inr(fin["quarterly_instalment"]), bold_cell_style),
                           Paragraph("Reducing-balance annuity on the rule values above", cell_style), Paragraph("Derived Math", cell_style)])
     prov_rows.append([Paragraph("PMEGP subsidy", cell_style), Paragraph(pmegp_norm, bold_cell_style),
-                      Paragraph("PMEGP Revised Guidelines (Ministry of MSME), para 3.2 & 8.1", cell_style), Paragraph("Scheme Rule", cell_style)])
+                      Paragraph(_source_basis(pmegp_status, "PMEGP Revised Guidelines (Ministry of MSME)") + "; para 3.2 & 8.1", cell_style),
+                      Paragraph("Scheme Rule", cell_style)])
     prov_rows.append([Paragraph("MUDRA loan categories", cell_style), Paragraph(tiers, bold_cell_style),
-                      Paragraph("PIB, Ministry of Finance, 29.10.2024", cell_style), Paragraph("Scheme Rule", cell_style)])
+                      Paragraph(_source_basis(mudra_status, "PIB, Ministry of Finance, 29.10.2024"), cell_style), Paragraph("Scheme Rule", cell_style)])
     prov_rows.append([Paragraph("DSCR / cash flow", cell_style), Paragraph("Not computed", bold_cell_style),
                       Paragraph("No official source for income and operating costs", cell_style), Paragraph("DATA_NOT_AVAILABLE", cell_style)])
     prov_table = Table(prov_rows, colWidths=[140, 95, 215, 85])
@@ -328,29 +376,14 @@ def generate_dpr_pdf(
     output_path: Optional[str] = None
 ) -> bytes:
     """
-    Build bank-ready Detailed Project Report (DPR) PDF.
-    Attempts WeasyPrint first; if native dependencies are missing, uses ReportLab.
+    Build the Detailed Project Report (DPR) PDF with ReportLab.
     """
     from datetime import timezone
     date_str = datetime.now(timezone.utc).strftime("%d-%b-%Y")
 
-    pdf_bytes = None
-
-    # Attempt WeasyPrint if available
-    try:
-        import weasyprint
-        template = _jinja_env.get_template("dpr_template.html")
-        rendered_html = template.render(
-            proposal=proposal_data,
-            beneficiary=beneficiary_data,
-            date_str=date_str
-        )
-        pdf_bytes = weasyprint.HTML(string=rendered_html).write_pdf()
-        logger.info(f"Rendered DPR PDF via WeasyPrint ({len(pdf_bytes)} bytes)")
-    except Exception as e:
-        logger.warning(f"WeasyPrint rendering unavailable or failed ({e}). Compiling via ReportLab fallback.")
-        pdf_bytes = _render_reportlab_pdf(proposal_data, beneficiary_data, date_str)
-        logger.info(f"Rendered DPR PDF via ReportLab ({len(pdf_bytes)} bytes)")
+    # One renderer only: the ReportLab layout, which shows nothing but computed, sourced figures.
+    pdf_bytes = _render_reportlab_pdf(proposal_data, beneficiary_data, date_str)
+    logger.info(f"Rendered DPR PDF via ReportLab ({len(pdf_bytes)} bytes)")
 
     if output_path:
         os.makedirs(os.path.dirname(output_path), exist_ok=True)

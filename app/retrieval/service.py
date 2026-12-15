@@ -159,7 +159,7 @@ class EvidenceRetrievalService:
                     source_id=p.get("source_id", "UNKNOWN"),
                     source_title=p.get("source_title", "Official Source Document"),
                     source_organization=p.get("source_organization", "Government Authority"),
-                    source_page=int(p.get("source_page", 1)),
+                    source_page=int(p.get("source_page") or 0),
                     publication_year=p.get("publication_year"),
                     source_type=p.get("source_type", "BENCHMARK"),
                     verification_status=p.get("verification_status", "VERIFIED_OFFICIAL"),

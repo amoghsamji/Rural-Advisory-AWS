@@ -5,6 +5,25 @@
   "source_document": "PMMY Eligibility.pdf",
   "document_title": "Broad Eligibility Criteria for Partner Institutions",
   "document_type": "INSTITUTIONAL_REFINANCE_CRITERIA",
+  "verification": {
+    "source_ids": [
+      "PMMY_PARTNER_ELIGIBILITY"
+    ],
+    "source_dated": null,
+    "source_dated_note": "Undated partner-institution criteria; not used for any figure shown to applicants",
+    "saved_copy_retrieved_on": "2026-09-25",
+    "valid_until": null,
+    "validity_note": "Institutional refinance criteria only.",
+    "review_every_days": 90,
+    "last_verified_on": "2026-11-30",
+    "verification_log": [
+      {
+        "date": "2026-11-30",
+        "by": "amoghsamji (maintainer; git commit 17e487d)",
+        "what": "Rules extracted from the saved official copies and committed."
+      }
+    ]
+  },
   "extracted_parameters": [
     {
       "rule_id": "PMMY_MAX_REFINANCE_ELIGIBLE_LOAN_CEILING",
@@ -29,8 +48,15 @@
     {
       "rule_id": "PMMY_ELIGIBLE_BORROWER_SECTORS",
       "parameter": "TARGET_SECTORS",
-      "value": ["MANUFACTURING", "TRADING", "SERVICE"],
-      "area": ["RURAL", "URBAN"],
+      "value": [
+        "MANUFACTURING",
+        "TRADING",
+        "SERVICE"
+      ],
+      "area": [
+        "RURAL",
+        "URBAN"
+      ],
       "source_page": 1,
       "section": "Broad Eligibility Criteria, Para 1",
       "verification_status": "VERIFIED"

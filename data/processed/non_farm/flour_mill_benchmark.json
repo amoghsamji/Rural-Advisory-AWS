@@ -3,7 +3,7 @@
   "source_id": "SAMADHAN_FLOUR_MILL_PROJECT_PROFILE",
   "source_document": "Flour_Mill_(_Samadhan_Projects_).pdf",
   "source_type": "MODEL_PROJECT_PROFILE",
-  "issuing_authority": "Project SAMADHAN / Multi Disciplinary Training Centre (MDTC), Gandhi Darshan Rajghat, New Delhi & Lucknow",
+  "issuing_authority": "Udyami / Project SAMADHAN project-report service (not a government body); report credited to MDTC, Gandhi Darshan Rajghat",
   "publication_year": 2020,
   "publication_date": "2020-01-04",
   "source_url": "https://www.udyami.org.in",
@@ -74,14 +74,54 @@
         "monthly_wage_bill": 104500.0,
         "annual_wage_bill": 1254000.0,
         "roles": [
-          {"designation": "Skilled Workers", "count": 2, "salary_per_month": 10000.0, "total_monthly": 20000.0},
-          {"designation": "Semi-skilled Workers", "count": 4, "salary_per_month": 6000.0, "total_monthly": 24000.0},
-          {"designation": "Miller-cum-Chemist", "count": 1, "salary_per_month": 10000.0, "total_monthly": 10000.0},
-          {"designation": "Sales Supervisor", "count": 1, "salary_per_month": 12500.0, "total_monthly": 12500.0},
-          {"designation": "Store Keeper", "count": 1, "salary_per_month": 15000.0, "total_monthly": 15000.0},
-          {"designation": "Salesman", "count": 1, "salary_per_month": 12000.0, "total_monthly": 12000.0},
-          {"designation": "Accountant", "count": 1, "salary_per_month": 11000.0, "total_monthly": 11000.0},
-          {"designation": "Security Personnel", "count": 1, "salary_per_month": 7500.0, "total_monthly": 7500.0}
+          {
+            "designation": "Skilled Workers",
+            "count": 2,
+            "salary_per_month": 10000.0,
+            "total_monthly": 20000.0
+          },
+          {
+            "designation": "Semi-skilled Workers",
+            "count": 4,
+            "salary_per_month": 6000.0,
+            "total_monthly": 24000.0
+          },
+          {
+            "designation": "Miller-cum-Chemist",
+            "count": 1,
+            "salary_per_month": 10000.0,
+            "total_monthly": 10000.0
+          },
+          {
+            "designation": "Sales Supervisor",
+            "count": 1,
+            "salary_per_month": 12500.0,
+            "total_monthly": 12500.0
+          },
+          {
+            "designation": "Store Keeper",
+            "count": 1,
+            "salary_per_month": 15000.0,
+            "total_monthly": 15000.0
+          },
+          {
+            "designation": "Salesman",
+            "count": 1,
+            "salary_per_month": 12000.0,
+            "total_monthly": 12000.0
+          },
+          {
+            "designation": "Accountant",
+            "count": 1,
+            "salary_per_month": 11000.0,
+            "total_monthly": 11000.0
+          },
+          {
+            "designation": "Security Personnel",
+            "count": 1,
+            "salary_per_month": 7500.0,
+            "total_monthly": 7500.0
+          }
         ]
       },
       "production_capacity": {
@@ -105,16 +145,48 @@
         "break_even_point": "DATA_NOT_AVAILABLE"
       },
       "turnover_product_mix": [
-        {"product": "Maida", "share_pct": 50.0, "quantity_mt": 720.0, "rate_per_mt": 23000.0, "annual_revenue": 16560000.0},
-        {"product": "Sooji", "share_pct": 12.0, "quantity_mt": 172.8, "rate_per_mt": 25000.0, "annual_revenue": 4320000.0},
-        {"product": "Atta", "share_pct": 20.0, "quantity_mt": 288.0, "rate_per_mt": 22000.0, "annual_revenue": 6336000.0},
-        {"product": "Chokar", "share_pct": 18.0, "quantity_mt": 259.2, "rate_per_mt": 13000.0, "annual_revenue": 3369600.0}
+        {
+          "product": "Maida",
+          "share_pct": 50.0,
+          "quantity_mt": 720.0,
+          "rate_per_mt": 23000.0,
+          "annual_revenue": 16560000.0
+        },
+        {
+          "product": "Sooji",
+          "share_pct": 12.0,
+          "quantity_mt": 172.8,
+          "rate_per_mt": 25000.0,
+          "annual_revenue": 4320000.0
+        },
+        {
+          "product": "Atta",
+          "share_pct": 20.0,
+          "quantity_mt": 288.0,
+          "rate_per_mt": 22000.0,
+          "annual_revenue": 6336000.0
+        },
+        {
+          "product": "Chokar",
+          "share_pct": 18.0,
+          "quantity_mt": 259.2,
+          "rate_per_mt": 13000.0,
+          "annual_revenue": 3369600.0
+        }
       ],
       "source_id": "SAMADHAN_FLOUR_MILL_PROJECT_PROFILE",
-      "source_pages": [4, 5, 6, 7, 8],
+      "source_pages": [
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
       "primary_source_page": 5,
       "text_header_cost_note": "Document text header on page 5 mentions 'Rs 115.35 lacs' due to template artifact, but itemized table and financing calculate exactly Rs 32.93 lacs.",
       "verification_status": "VERIFIED"
     }
-  ]
+  ],
+  "source_nature": "NON_GOVERNMENT_REFERENCE",
+  "source_nature_note": "Private project-report service. Its own disclaimer says the report is advisory and drawn from internet sources. Used only as a clearly labelled 2020 reference figure, never as an official unit cost."
 }

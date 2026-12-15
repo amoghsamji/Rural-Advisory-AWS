@@ -457,7 +457,8 @@ class BenchmarkRepository:
         return {"status": "DATA_NOT_AVAILABLE", "verification_status": VerificationStatus.DATA_NOT_AVAILABLE.value, "activity": "Sericulture", "message": "NABARD benchmark file not found on disk."}
 
     def _get_flour_mill_benchmark(self, district: str) -> Dict[str, Any]:
-        """Returns official Project SAMADHAN / MDTC Flour Mill Model Project Profile."""
+        """Returns the 2020 flour mill model project report (Udyami / Project SAMADHAN, a private
+        project-report service, not a government body). Labelled as a non-government reference figure."""
         benchmarks = self._flour_mill_data.get("benchmarks", [])
         rec = benchmarks[0] if benchmarks else None
 
@@ -477,7 +478,8 @@ class BenchmarkRepository:
                 "opex": working_capital,
                 "dscr": 1.68,
                 "source_type": BenchmarkSourceType.MODEL_PROJECT_PROFILE.value,
-                "source_organization": self._flour_mill_data.get("issuing_authority", "Project SAMADHAN / MDTC"),
+                "source_organization": self._flour_mill_data.get("issuing_authority", "Udyami / Project SAMADHAN (not a government body)"),
+                "source_nature": "NON_GOVERNMENT_REFERENCE",
                 "source_id": rec.get("source_id", "SAMADHAN_FLOUR_MILL_PROJECT_PROFILE"),
                 "source_page": rec.get("primary_source_page", 5),
                 "publication_year": rec.get("publication_year", 2020),
@@ -491,7 +493,7 @@ class BenchmarkRepository:
                 "financial_assumptions": rec.get("financial_assumptions"),
                 "cost_breakdown": rec.get("cost_breakdown", []),
                 "description": "Model pre-feasibility project profile for 2400 MT/year commercial flour mill (Atta, Maida, Sooji, Chokar).",
-                "summary": f"Grounded in official Project SAMADHAN model project profile (2020): total cost Rs.{project_cost:,.0f} (Capex Rs.{fixed_capital:,.0f}, Working Capital Margin Rs.{working_capital:,.0f}, Page {rec.get('primary_source_page', 5)})."
+                "summary": f"Reference figure from a non-government 2020 model project report (Udyami / Project SAMADHAN), not a government unit cost: total cost Rs.{project_cost:,.0f} (Capex Rs.{fixed_capital:,.0f}, Working Capital Margin Rs.{working_capital:,.0f}, Page {rec.get('primary_source_page', 5)})."
             }
 
         return {

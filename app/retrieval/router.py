@@ -15,7 +15,7 @@ from app.config import settings
 from app.retrieval.models import RetrievedEvidence
 from app.retrieval.service import retrieve_evidence, QdrantUnavailableError
 from app.retrieval.context_builder import build_grounded_llm_messages
-from app.finance.calculator import calculate_financial_structure
+from app.finance.project_cost import MIN_PROJECT_COST, MAX_PROJECT_COST
 
 logger = logging.getLogger("retrieval_router")
 
@@ -128,6 +128,31 @@ def classify_query_intent(text: str) -> Tuple[QueryIntent, Dict[str, Any]]:
     # Default: General / proposal progression
     return QueryIntent.GENERAL_CONVERSATION, {"reason": "general_or_proposal"}
 
+
+def _scheme_status_lines(evidence_list: List[RetrievedEvidence], language: str) -> Tuple[List[str], set]:
+    """Freshness line per scheme the evidence comes from, and the schemes whose figures are withheld."""
+    from app.sources.status import SCHEME_FILES, SOURCE_CHANGED, scheme_status
+    from app.ai.freshness_text import freshness_line
+    lines: List[str] = []
+    withheld: set = set()
+    seen: List[str] = []
+    for e in evidence_list:
+        scheme = (e.metadata or {}).get("scheme")
+        if scheme in SCHEME_FILES and scheme not in seen:
+            seen.append(scheme)
+    for scheme in seen:
+        try:
+            status = scheme_status(scheme)
+        except Exception as exc:  # a status failure must not break the answer
+            logger.warning(f"Scheme status unavailable for {scheme}: {exc}")
+            continue
+        if status["status"] == SOURCE_CHANGED:
+            withheld.add(scheme)
+        line = freshness_line(status, language)
+        if line:
+            lines.append(f"{scheme}: {line}")
+    return lines, withheld
+
 def _normalize_retrieval_query(query: str) -> str:
     """Expands multilingual regional queries with canonical English terminology for the English embedding index."""
     q_lower = query.lower()
@@ -165,14 +190,20 @@ def execute_authoritative_routing(
     language: str = "kannada",
     project_cost: Optional[float] = None,
     loan_amount: Optional[float] = None,
-    request_id: Optional[str] = None
+    request_id: Optional[str] = None,
+    profile: Optional[Dict[str, Any]] = None,
+    trade: Optional[str] = None,
+    district: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Executes intent-based routing:
     - FACTUAL: Retrieves verified chunks, injects into grounded prompt, synthesizes response.
     - DATA_UNAVAILABLE: Returns explicit gap notice without hallucination.
-    - MIXED: Performs both authoritative retrieval and deterministic calculation.
-    - FINANCIAL: Executes deterministic Python math.
+    - MIXED: Authoritative retrieval plus the applicant's own scheme terms.
+    - FINANCIAL: The applicant's own scheme terms.
+    Scheme terms come from the same verified engine as the full advisory, for the applicant's stated category
+    (profile). Nothing is assumed: without a project cost the answer asks for it, and without a category the
+    corporation loan is not chosen for them.
     Returns response payload with dynamic citations, provenance metadata, and latency metrics.
     """
     start_total = time.perf_counter()
@@ -306,34 +337,47 @@ def execute_authoritative_routing(
                 "latencies": {"total_ms": round((time.perf_counter() - start_total) * 1000, 2)}
             }
 
+        # Scheme freshness: drop passages of a scheme whose official page changed (figures withheld until
+        # re-verified) and add a "terms checked on" / expiry line for every scheme the answer draws on.
+        status_lines, withheld = _scheme_status_lines(evidence_list, language)
+        evidence_list = [e for e in evidence_list if (e.metadata or {}).get("scheme") not in withheld]
+        retrieval_count = len(evidence_list)
+
         source_ids = [e.source_id for e in evidence_list]
         source_pages = [e.source_page for e in evidence_list]
-        verification_status = evidence_list[0].verification_status
+        verification_status = evidence_list[0].verification_status if evidence_list else "WITHHELD_SOURCE_CHANGED"
         citations = [e.to_citation_string() for e in evidence_list]
 
-        # Grounded LLM Context Construction
-        messages = build_grounded_llm_messages(
-            user_query=query,
-            evidence_list=evidence_list,
-            financial_result=None,
-            language=language
-        )
+        if not evidence_list:
+            answer = ""
+        else:
+            # Grounded LLM Context Construction
+            messages = build_grounded_llm_messages(
+                user_query=query,
+                evidence_list=evidence_list,
+                financial_result=None,
+                language=language
+            )
 
-        t_llm_start = time.perf_counter()
-        try:
-            from app.ai.llm_client import call_llm_chat
-            llm_response = call_llm_chat(messages=messages, temperature=0.2)
-            llm_latency_ms = round((time.perf_counter() - t_llm_start) * 1000, 2)
-            llm_used = True
-            answer = llm_response if llm_response and llm_response.strip() else _generate_factual_fallback_answer(evidence_list, language)
-        except Exception as e:
-            logger.warning(f"LLM call failed or unavailable: {e}. Using deterministic factual summary.")
-            answer = _generate_factual_fallback_answer(evidence_list, language)
+            t_llm_start = time.perf_counter()
+            try:
+                from app.ai.llm_client import call_llm_chat
+                llm_response = call_llm_chat(messages=messages, temperature=0.2)
+                llm_latency_ms = round((time.perf_counter() - t_llm_start) * 1000, 2)
+                llm_used = True
+                answer = llm_response if llm_response and llm_response.strip() else _generate_factual_fallback_answer(evidence_list, language)
+            except Exception as e:
+                logger.warning(f"LLM call failed or unavailable: {e}. Using deterministic factual summary.")
+                answer = _generate_factual_fallback_answer(evidence_list, language)
 
-        # Enforce Flour Mill 2020 Historical Warning
+        if status_lines:
+            answer = (answer + "\n\n" if answer else "") + "\n".join(status_lines)
+
+        # The flour mill figure comes from a non-government 2020 report; retrieval does not serve it, but if it
+        # ever appears the answer must say what it is.
         if any(e.source_id == "SAMADHAN_FLOUR_MILL_PROJECT_PROFILE" for e in evidence_list):
             if "2020" not in answer:
-                hist_warning = "\n\n⚠️ [ಗಮನಿಸಿ: ಈ ವೆಚ್ಚವು 2020 ರ ಪ್ರಾಜೆಕ್ಟ್ ಸಮಾಧಾನ (MDTC) ಮಾದರಿ ಯೋಜನಾ ಪ್ರೊಫೈಲ್‌ನ ಐತಿಹಾಸಿಕ ಮಾನದಂಡವಾಗಿದೆ. ಪ್ರಸ್ತುತ ಮಾರುಕಟ್ಟೆ ವೆಚ್ಚವು ಇಂದಿನ ದರಗಳ ಮೇಲೆ ಅವಲಂಬಿತವಾಗಿರುತ್ತದೆ.]" if language == "kannada" else "\n\n⚠️ [Note: Stated machinery costs reflect the 2020 Project SAMADHAN model project profile benchmark. Current market costs require up-to-date vendor quotations.]"
+                hist_warning = "\n\n⚠️ [ಗಮನಿಸಿ: ಈ ವೆಚ್ಚವು 2020 ರ ಸರ್ಕಾರೇತರ ಮಾದರಿ ಯೋಜನಾ ವರದಿಯಿಂದ ಬಂದಿದೆ (ಸರ್ಕಾರಿ ಯೂನಿಟ್ ವೆಚ್ಚವಲ್ಲ). ಇಂದಿನ ದರಗಳಿಗೆ ಮಾರಾಟಗಾರರ ಕೊಟೇಶನ್ ಪಡೆಯಿರಿ.]" if language == "kannada" else "\n\n⚠️ [Note: These costs come from a non-government 2020 model project report, not a government unit cost. Get current vendor quotations.]"
                 answer += hist_warning
 
         total_latency_ms = round((time.perf_counter() - start_total) * 1000, 2)
@@ -378,18 +422,18 @@ def execute_authoritative_routing(
         source_pages = [e.source_page for e in evidence_list]
         citations = [e.to_citation_string() for e in evidence_list]
 
-        # 2. Deterministic Financial Calculation
+        # 2. The applicant's own scheme terms (verified engine; never the LLM)
         t_fin_start = time.perf_counter()
-        calc_cost = project_cost or _extract_monetary_amount(query) or 200000.0
-        financial_result = calculate_financial_structure(calc_cost)
+        financial_result, schemes, scheme_text = _personal_terms(
+            project_cost or _extract_monetary_amount(query), profile, trade, district, language)
         financial_latency_ms = round((time.perf_counter() - t_fin_start) * 1000, 2)
-        financial_engine_used = True
+        financial_engine_used = financial_result is not None
 
-        # 3. Grounded Context Synthesis
+        # 3. The LLM explains only the retrieved evidence; the scheme terms are appended as computed
         messages = build_grounded_llm_messages(
             user_query=query,
             evidence_list=evidence_list,
-            financial_result=financial_result,
+            financial_result=None,
             language=language
         )
 
@@ -399,16 +443,17 @@ def execute_authoritative_routing(
             llm_response = call_llm_chat(messages=messages, temperature=0.2)
             llm_latency_ms = round((time.perf_counter() - t_llm_start) * 1000, 2)
             llm_used = True
-            raw_answer = llm_response if llm_response and llm_response.strip() else _generate_mixed_fallback_answer(evidence_list, financial_result, language)
-            answer = _enforce_numerical_integrity(raw_answer, financial_result, language)
+            narrative = llm_response if llm_response and llm_response.strip() else _generate_factual_fallback_answer(evidence_list, language)
+            narrative = _enforce_numerical_integrity(narrative, financial_result, language)
         except Exception:
-            answer = _generate_mixed_fallback_answer(evidence_list, financial_result, language)
+            narrative = _generate_factual_fallback_answer(evidence_list, language) if evidence_list else ""
+        answer = (narrative + "\n\n" + scheme_text) if narrative else scheme_text
 
         total_latency_ms = round((time.perf_counter() - start_total) * 1000, 2)
         _log_observability(
             req_id=req_id, intent=intent.value, retrieval_used=retrieval_used, retrieval_count=retrieval_count,
             source_ids=source_ids, source_pages=source_pages, verification_status="VERIFIED_OFFICIAL",
-            financial_engine_used=True, llm_used=llm_used, language=language,
+            financial_engine_used=financial_engine_used, llm_used=llm_used, language=language,
             retrieval_ms=retrieval_latency_ms, financial_ms=financial_latency_ms, llm_ms=llm_latency_ms, total_ms=total_latency_ms
         )
         return {
@@ -418,8 +463,9 @@ def execute_authoritative_routing(
             "citations": citations,
             "evidence": [e.model_dump() for e in evidence_list],
             "financial_result": financial_result,
+            "schemes": schemes,
             "retrieval_used": retrieval_used,
-            "financial_engine_used": True,
+            "financial_engine_used": financial_engine_used,
             "latencies": {
                 "retrieval_ms": retrieval_latency_ms,
                 "financial_ms": financial_latency_ms,
@@ -433,17 +479,15 @@ def execute_authoritative_routing(
     # -------------------------------------------------------------
     if intent == QueryIntent.FINANCIAL:
         t_fin_start = time.perf_counter()
-        calc_cost = project_cost or _extract_monetary_amount(query) or 200000.0
-        financial_result = calculate_financial_structure(calc_cost)
+        financial_result, schemes, answer = _personal_terms(
+            project_cost or _extract_monetary_amount(query), profile, trade, district, language)
         financial_latency_ms = round((time.perf_counter() - t_fin_start) * 1000, 2)
-        financial_engine_used = True
-
-        answer = _format_financial_response(financial_result, language)
+        financial_engine_used = financial_result is not None
         total_latency_ms = round((time.perf_counter() - start_total) * 1000, 2)
         _log_observability(
             req_id=req_id, intent=intent.value, retrieval_used=False, retrieval_count=0,
             source_ids=[], source_pages=[], verification_status="NONE",
-            financial_engine_used=True, llm_used=False, language=language,
+            financial_engine_used=financial_engine_used, llm_used=False, language=language,
             retrieval_ms=0, financial_ms=financial_latency_ms, llm_ms=0, total_ms=total_latency_ms
         )
         return {
@@ -453,8 +497,9 @@ def execute_authoritative_routing(
             "citations": [],
             "evidence": [],
             "financial_result": financial_result,
+            "schemes": schemes,
             "retrieval_used": False,
-            "financial_engine_used": True,
+            "financial_engine_used": financial_engine_used,
             "latencies": {
                 "financial_ms": financial_latency_ms,
                 "total_ms": total_latency_ms
@@ -540,55 +585,36 @@ def _enforce_numerical_integrity(
                         f"Adversarial or hallucinated EMI detected in LLM narrative "
                         f"({clean_val} vs authoritative {det_emi}). Overriding with deterministic calculation."
                     )
+                    quarterly = fin_result.get("quarterly_instalment")
+                    per_quarter = f"₹{quarterly:,.2f} per quarter, " if quarterly else ""
                     correction = (
-                        f"\n\n[Authoritative Verification: Verified monthly EMI is ₹{det_emi:,.2f} "
-                        f"under {fin_result.get('scheme_name', 'statutory rules')}.]"
+                        f"\n\n[Authoritative Verification: the verified instalment is {per_quarter}about ₹{det_emi:,.2f} "
+                        f"a month, under {fin_result.get('scheme_name', 'statutory rules')}.]"
                     )
                     return re.sub(r'₹?\s*' + re.escape(val_str), f"₹{det_emi:,.2f}", narrative) + correction
             except ValueError:
                 continue
     return narrative
 
-def _generate_mixed_fallback_answer(
-    evidence_list: List[RetrievedEvidence],
-    fin_result: Dict[str, Any],
-    language: str
-) -> str:
-    """Combines evidence citation with exact deterministic calculation without LLM."""
-    citation_str = " ".join([e.to_citation_string() for e in evidence_list])
-    if language == "kannada":
-        return (
-            f"ನಬಾರ್ಡ್ / ಸರ್ಕಾರಿ ಮಾನದಂಡದಂತೆ ವಿವರಗಳು {citation_str}:\n\n"
-            f"💰 ಯೋಜನಾ ವೆಚ್ಚ: ₹{fin_result['cost']:,.2f}\n"
-            f"🏦 ಸಾಲದ ಮೊತ್ತ: ₹{fin_result['loan']:,.2f}\n"
-            f"🤝 ಅರ್ಜಿದಾರರ ಪಾಲು: ₹{fin_result['margin']:,.2f}\n"
-            f"📊 ಮಾಸಿಕ ಕಂತು (EMI): ₹{fin_result['emi']:,.2f} ({fin_result['rate']}% ಬಡ್ಡಿದರದಲ್ಲಿ)"
-        )
-    return (
-        f"Authoritative Benchmark Reference {citation_str}:\n\n"
-        f"💰 Total Project Cost: ₹{fin_result['cost']:,.2f}\n"
-        f"🏦 Bank Loan: ₹{fin_result['loan']:,.2f}\n"
-        f"🤝 Beneficiary Margin: ₹{fin_result['margin']:,.2f} ({fin_result['margin_pct']}%)\n"
-        f"📊 Monthly Installment (EMI): ₹{fin_result['emi']:,.2f} (at {fin_result['rate']}% p.a.)"
-    )
+def _personal_terms(
+    cost: Optional[float],
+    profile: Optional[Dict[str, Any]],
+    trade: Optional[str],
+    district: Optional[str],
+    language: str,
+) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]], str]:
+    """
+    (corporation loan result or None, all schemes or None, message) from the verified engine.
+    With no usable project cost, the message asks for it instead of assuming one.
+    """
+    from app.ai.advisory_text import need_cost_text, personal_scheme_answer
+    from app.finance.multi_schemes import get_all_eligible_schemes
+    if cost is None or not (MIN_PROJECT_COST <= cost <= MAX_PROJECT_COST):
+        return None, None, need_cost_text(language)
+    schemes = get_all_eligible_schemes(cost=cost, trade=trade, district=district, profile=profile or {})
+    corp = schemes["primary_sca"]
+    return (corp if corp.get("available") else None), schemes, personal_scheme_answer(cost, schemes, language, district)
 
-def _format_financial_response(fin_result: Dict[str, Any], language: str) -> str:
-    """Formats deterministic financial results."""
-    if language == "kannada":
-        return (
-            f"ಲೆಕ್ಕಾಚಾರ ಮಾಡಿದ ಸಾಲ ಮತ್ತು ಇಎಂಐ ವಿವರಗಳು (ಗಣಿತ ಎಂಜಿನ್):\n\n"
-            f"💰 ಒಟ್ಟು ವೆಚ್ಚ: ₹{fin_result['cost']:,.2f}\n"
-            f"🏦 ಅನುಮೋದಿತ ಸಾಲ: ₹{fin_result['loan']:,.2f}\n"
-            f"🤝 ಸ್ವಂತ ಬಂಡವಾಳ: ₹{fin_result['margin']:,.2f}\n"
-            f"📊 ಮಾಸಿಕ ಇಎಂಐ (EMI): ₹{fin_result['emi']:,.2f} (ಅವಧಿ {fin_result['repayment_months']} ತಿಂಗಳು, ಬಡ್ಡಿ {fin_result['rate']}%)"
-        )
-    return (
-        f"Deterministic Financial Calculation (Python Engine):\n\n"
-        f"💰 Project Cost: ₹{fin_result['cost']:,.2f}\n"
-        f"🏦 Bank Loan: ₹{fin_result['loan']:,.2f}\n"
-        f"🤝 Beneficiary Margin: ₹{fin_result['margin']:,.2f} ({fin_result['margin_pct']}%)\n"
-        f"📊 Monthly EMI: ₹{fin_result['emi']:,.2f} ({fin_result['repayment_months']} months, {fin_result['rate']}% p.a.)"
-    )
 
 def _log_observability(
     req_id: str,

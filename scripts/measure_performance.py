@@ -3,7 +3,7 @@ import statistics
 import json
 import os
 
-from app.finance.calculator import calculate_financial_structure
+from app.finance.multi_schemes import get_all_eligible_schemes
 from app.dpr.generator import generate_dpr_pdf
 from app.retrieval.router import execute_authoritative_routing
 from app.retrieval.service import retrieval_service
@@ -19,7 +19,7 @@ def measure_all():
     # 2. Retrieval Latency
     queries = [
         "What is the NABARD unit cost for 2 dairy cows in Karnataka?",
-        "What is the official project cost for a flour mill in Project SAMADHAN?",
+        "What is the NSFDC term loan interest rate?",
         "What share of rural household debt was institutional in AIDIS 2019?",
         "What are the PMEGP subsidy rates for rural micro enterprises?",
         "What are the RBI Priority Sector Lending guidelines for agriculture?"
@@ -40,7 +40,7 @@ def measure_all():
     for _ in range(100):
         for c in costs:
             t_start = time.perf_counter()
-            _ = calculate_financial_structure(c)
+            _ = get_all_eligible_schemes(c, trade="dairy", profile={"social_category": "sc", "area_type": "rural", "gender": "female"})
             fin_latencies.append((time.perf_counter() - t_start) * 1000.0)
 
     avg_fin_ms = statistics.mean(fin_latencies)

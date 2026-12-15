@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from app.dialogue import intake_parsing as P
 from app.dialogue.intake_text import (QUESTIONS, LABELS, VALUE_LABELS, FIELD_KEYWORDS, MESSAGES, GROUP_QUESTIONS,
                                       text_for)
-from app.finance.calculator import MIN_PROJECT_COST, TLS_MAX_COST
+from app.finance.project_cost import MIN_PROJECT_COST, MAX_PROJECT_COST
 from app.finance.pmegp import education_question_needed
 from app.finance.formatting import format_inr
 
@@ -391,7 +391,7 @@ def apply_answers(context: Dict[str, Any], data: Dict[str, Any],
 
     cost = data.get("project_cost")
     if cost is not None:
-        if MIN_PROJECT_COST <= cost <= TLS_MAX_COST:
+        if MIN_PROJECT_COST <= cost <= MAX_PROJECT_COST:
             if not _held("project_cost", cost):
                 if context.get("project_cost") != cost:
                     updated.append("project_cost")

@@ -5,6 +5,7 @@ Translations still need review by native speakers.
 """
 from typing import Any, Dict, List, Optional
 
+from app.ai.freshness_text import freshness_line
 from app.ai.pmegp_text import format_pmegp_block
 from app.finance.formatting import format_inr
 
@@ -115,6 +116,27 @@ T: Dict[str, Dict[str, str]] = {
         "telugu": "ℹ️ మైనారిటీ రుణాల (NMDFC) నిబంధనలు ఇంకా అధికారిక మూలం నుండి ధృవీకరించబడలేదు. దయచేసి కర్ణాటక మైనారిటీల అభివృద్ధి కార్పొరేషన్ కార్యాలయంలో అడగండి.",
         "marathi": "ℹ️ अल्पसंख्याक कर्जाच्या (NMDFC) अटी अद्याप अधिकृत स्रोतातून पडताळलेल्या नाहीत. कृपया कर्नाटक अल्पसंख्याक विकास महामंडळ कार्यालयात विचारा.",
     },
+    "category_missing": {
+        "english": "ℹ️ The concessional loan depends on your category: SC → NSFDC, ST → NSTFDC, Backward Class → NBCFDC. Tell me your category to see your terms.",
+        "hindi": "ℹ️ रियायती ऋण आपकी श्रेणी पर निर्भर है: SC → NSFDC, ST → NSTFDC, पिछड़ा वर्ग → NBCFDC। अपनी शर्तें जानने के लिए अपनी श्रेणी बताएँ।",
+        "kannada": "ℹ️ ರಿಯಾಯಿತಿ ಸಾಲ ನಿಮ್ಮ ವರ್ಗವನ್ನು ಅವಲಂಬಿಸಿದೆ: SC → NSFDC, ST → NSTFDC, ಹಿಂದುಳಿದ ವರ್ಗ → NBCFDC. ನಿಮ್ಮ ನಿಯಮಗಳನ್ನು ತಿಳಿಯಲು ನಿಮ್ಮ ವರ್ಗವನ್ನು ತಿಳಿಸಿ.",
+        "telugu": "ℹ️ రాయితీ రుణం మీ వర్గంపై ఆధారపడి ఉంటుంది: SC → NSFDC, ST → NSTFDC, వెనుకబడిన తరగతి → NBCFDC. మీ నిబంధనలు తెలుసుకోవడానికి మీ వర్గాన్ని తెలియజేయండి.",
+        "marathi": "ℹ️ सवलतीचे कर्ज आपल्या प्रवर्गावर अवलंबून आहे: SC → NSFDC, ST → NSTFDC, मागासवर्ग → NBCFDC. आपल्या अटी जाणून घेण्यासाठी आपला प्रवर्ग सांगा.",
+    },
+    "need_cost": {
+        "english": "To work out your loan I need your project cost. Tell me your business, district and total cost (for example: dairy in Belagavi, 2 lakh).",
+        "hindi": "आपका ऋण निकालने के लिए मुझे आपकी परियोजना लागत चाहिए। अपना व्यवसाय, ज़िला और कुल लागत बताएँ (उदाहरण: बेलगावी में डेयरी, 2 लाख)।",
+        "kannada": "ನಿಮ್ಮ ಸಾಲವನ್ನು ಲೆಕ್ಕಹಾಕಲು ನಿಮ್ಮ ಯೋಜನಾ ವೆಚ್ಚ ಬೇಕು. ನಿಮ್ಮ ವ್ಯವಹಾರ, ಜಿಲ್ಲೆ ಮತ್ತು ಒಟ್ಟು ವೆಚ್ಚವನ್ನು ತಿಳಿಸಿ (ಉದಾ: ಬೆಳಗಾವಿಯಲ್ಲಿ ಹೈನುಗಾರಿಕೆ, 2 ಲಕ್ಷ).",
+        "telugu": "మీ రుణాన్ని లెక్కించడానికి మీ ప్రాజెక్ట్ ఖర్చు కావాలి. మీ వ్యాపారం, జిల్లా మరియు మొత్తం ఖర్చు తెలియజేయండి (ఉదా: బెళగావిలో పాడి, 2 లక్షలు).",
+        "marathi": "आपले कर्ज मोजण्यासाठी प्रकल्प खर्च हवा. आपला व्यवसाय, जिल्हा आणि एकूण खर्च सांगा (उदा: बेळगावीत दुग्ध व्यवसाय, 2 लाख).",
+    },
+    "personal_header": {
+        "english": "💡 Terms for a project of *{cost}*, from the details you have given so far:",
+        "hindi": "💡 *{cost}* की परियोजना के लिए, अब तक दिए गए आपके विवरण के आधार पर शर्तें:",
+        "kannada": "💡 *{cost}* ಯೋಜನೆಗೆ, ಇದುವರೆಗೆ ನೀವು ನೀಡಿದ ವಿವರಗಳ ಆಧಾರದ ಮೇಲೆ ನಿಯಮಗಳು:",
+        "telugu": "💡 *{cost}* ప్రాజెక్ట్‌కు, ఇప్పటివరకు మీరు ఇచ్చిన వివరాల ఆధారంగా నిబంధనలు:",
+        "marathi": "💡 *{cost}* च्या प्रकल्पासाठी, आतापर्यंत दिलेल्या माहितीनुसार अटी:",
+    },
     "general": {
         "english": "ℹ️ The concessional corporation loans are only for SC, ST, Backward Class and Minority applicants. PMEGP and MUDRA below are open to you.",
         "hindi": "ℹ️ रियायती निगम ऋण केवल SC, ST, पिछड़ा वर्ग और अल्पसंख्यक आवेदकों के लिए हैं। नीचे दिए गए PMEGP और MUDRA आपके लिए उपलब्ध हैं।",
@@ -205,8 +227,16 @@ def corporation_block(corp: Dict[str, Any], lang: str, district: str, income: Op
             lines.append(_t(T["not_verified"], lang))
         elif code == "cost_above_ceiling":
             lines.append(_t(T["cost_ceiling"], lang).format(agency=corp.get("agency")))
+        elif code == "source_changed":
+            lines.append(freshness_line(corp.get("source_status"), lang))
+            return "\n".join(lines)
+        elif code == "category_missing":
+            lines.append(_t(T["category_missing"], lang))
         else:
             lines.append(_t(T["general"], lang))
+        status_line = freshness_line(corp.get("source_status"), lang) if code == "income_above_limit" else ""
+        if status_line:
+            lines.append(status_line)
         return "\n".join(lines)
 
     agency = corp["agency"]
@@ -230,14 +260,41 @@ def corporation_block(corp: Dict[str, Any], lang: str, district: str, income: Op
         lines.append(_t(T["rebate"], lang))
     lines.append(_t(T["apply_corp"], lang).format(district=district, agency=agency))
     lines.append(CORP_SOURCE[agency])
+    status_line = freshness_line(corp.get("source_status"), lang)
+    if status_line:
+        lines.append(status_line)
     return "\n".join(lines)
 
 
 def mudra_block(mudra: Dict[str, Any], cost: float, lang: str) -> str:
+    status_line = freshness_line(mudra.get("source_status"), lang)
+    if mudra.get("withheld"):
+        return "🏦 *MUDRA (PMMY)*\n" + status_line
     tiers = " / ".join(MUDRA_TIER_LABELS[t] for t in mudra.get("possible_tiers") or [])
     if mudra.get("tarun_plus_condition"):
         tiers += _t(T["tarun_plus"], lang)
-    return _t(T["mudra"], lang).format(cost=format_inr(cost), tiers=tiers) + "\n_Source: PIB, Ministry of Finance, 29.10.2024_"
+    text = _t(T["mudra"], lang).format(cost=format_inr(cost), tiers=tiers) + "\n_Source: PIB, Ministry of Finance, 29.10.2024_"
+    return text + ("\n" + status_line if status_line else "")
+
+
+def personal_scheme_answer(cost: float, multi_schemes: Dict[str, Any], lang: str, district: Optional[str] = None) -> str:
+    """Short answer to a loan question asked mid-conversation: the same verified blocks as the full advisory."""
+    lang = lang if lang in LANGS else "english"
+    divider = "━━━━━━━━━━━━━━━━━━━━━"
+    profile = multi_schemes.get("profile") or {}
+    return "\n\n".join([
+        _t(T["personal_header"], lang).format(cost=format_inr(cost)),
+        corporation_block(multi_schemes["primary_sca"], lang, district or "your district",
+                          profile.get("annual_family_income")),
+        divider,
+        format_pmegp_block(multi_schemes["pmegp"], lang),
+        divider,
+        mudra_block(multi_schemes["mudra"], cost, lang),
+    ])
+
+
+def need_cost_text(lang: str) -> str:
+    return _t(T["need_cost"], lang if lang in LANGS else "english")
 
 
 def build_advisory(trade: str, district: str, cost: float, own_money: Optional[float], multi_schemes: Dict[str, Any],

@@ -58,6 +58,15 @@ class Settings(BaseSettings):
     # True: never fall back to synthetic benchmarks; unsupported trades return DATA_NOT_AVAILABLE.
     REAL_DATA_ONLY: bool = True
 
+    # Source freshness: re-download each official scheme page on a timer and compare it with the saved copy.
+    # A scheme whose key figures vanish from its official page is shown without figures until re-verified.
+    SOURCE_CHECK_ENABLED: bool = False
+    SOURCE_CHECK_INTERVAL_HOURS: int = 168
+    # Where the latest check is written; empty uses data/manifests/source_check_report.json (the committed baseline)
+    SOURCE_CHECK_REPORT_PATH: str = ""
+    # Telegram chat that receives "an official page changed" alerts (the maintainer's own chat id)
+    SOURCE_ALERT_TELEGRAM_CHAT_ID: str = ""
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

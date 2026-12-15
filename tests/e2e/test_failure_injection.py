@@ -6,7 +6,7 @@ import pypdf
 from app.retrieval.router import execute_authoritative_routing, QueryIntent
 from app.retrieval.service import QdrantUnavailableError, RetrievedEvidence, retrieval_service
 from app.retrieval.context_builder import build_grounded_llm_messages
-from app.finance.calculator import calculate_financial_structure, validate_project_cost
+from app.finance.project_cost import validate_project_cost
 from app.dpr.generator import generate_dpr_pdf
 
 """
@@ -66,7 +66,8 @@ def test_failure_4_llm_unavailable():
     with patch("app.ai.llm_client.call_llm_chat", return_value=None):
         res = execute_authoritative_routing(
             query="I want to start a dairy with 2 cows costing 200000. What is my loan and EMI?",
-            project_cost=200000.0
+            project_cost=200000.0,
+            profile={"social_category": "sc", "annual_family_income": 200000}
         )
         assert res["financial_result"] is not None
         assert res["financial_result"]["loan"] == 180000.0
@@ -82,11 +83,12 @@ def test_failure_5_llm_quota_exceeded():
     with patch("app.ai.llm_client.call_llm_chat", side_effect=RuntimeError("429 ResourceExhausted: Quota exceeded")):
         res = execute_authoritative_routing(
             query="I want to start a dairy costing 200000. What will my EMI be?",
-            project_cost=200000.0
+            project_cost=200000.0,
+            profile={"social_category": "sc", "annual_family_income": 200000}
         )
         assert res["financial_result"] is not None
         assert res["financial_result"]["loan"] == 180000.0
-        assert "180,000" in res["answer"]
+        assert "1,80,000" in res["answer"]
         assert "financial_result" in res
 
 def test_failure_6_malformed_retrieved_evidence():
@@ -161,15 +163,15 @@ def test_failure_10_invalid_user_financial_input():
     validate_project_cost must raise descriptive ValueErrors and reject invalid math.
     """
     # Negative cost
-    with pytest.raises(ValueError, match="below minimum viable threshold"):
+    with pytest.raises(ValueError, match="below the minimum"):
         validate_project_cost(-50000.0)
 
     # Below statutory minimum (₹5,000)
-    with pytest.raises(ValueError, match="below minimum viable threshold"):
+    with pytest.raises(ValueError, match="below the minimum"):
         validate_project_cost(499.0)
 
     # Above statutory ceiling (₹50,00,000)
-    with pytest.raises(ValueError, match="exceeds Term Loan Scheme maximum ceiling"):
+    with pytest.raises(ValueError, match="largest project the covered schemes finance"):
         validate_project_cost(10000000.0)
 
     # Non-numeric input

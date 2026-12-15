@@ -1,7 +1,28 @@
-from typing import Dict, Any, List, Optional
-from app.finance.calculator import calculate_financial_structure
-from app.finance.pmegp import compute_pmegp
+"""
+All schemes for one applicant, from verified rule files only.
+
+Each scheme carries `source_status` (app.sources.status): when it was last verified, whether its terms have
+expired, and whether its official page has changed. If a watched figure has disappeared from the official
+page (SOURCE_CHANGED), the scheme's figures are withheld instead of shown.
+"""
+import json
+import os
+from functools import lru_cache
+from typing import Any, Dict, Optional
+
 from app.finance.corporation_loans import compute_corporation_loan
+from app.finance.pmegp import compute_pmegp
+from app.sources.status import scheme_status, SOURCE_CHANGED
+
+_PIB_RULES = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                          "data", "processed", "schemes", "pmmy_pib_2024_rules.json")
+
+
+@lru_cache(maxsize=1)
+def _mudra_rules() -> Dict[str, Dict[str, Any]]:
+    with open(_PIB_RULES, encoding="utf-8") as f:
+        return {r["rule_id"]: r for r in json.load(f)["rules"]}
+
 
 def compute_mudra(cost: float) -> Dict[str, Any]:
     """
@@ -9,10 +30,7 @@ def compute_mudra(cost: float) -> Dict[str, Any]:
     project cost, so the category is given for a loan up to the project cost. No rate or margin is stated
     by the source, so none is shown.
     """
-    import json, os
-    path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-                        "data", "processed", "schemes", "pmmy_pib_2024_rules.json")
-    rules = {r["rule_id"]: r for r in json.load(open(path, encoding="utf-8"))["rules"]}
+    rules = _mudra_rules()
     bands = [("Shishu", 0.0, rules["PMMY_SHISHU"]["value"]),
              ("Kishore", rules["PMMY_SHISHU"]["value"], rules["PMMY_KISHORE"]["value"]),
              ("Tarun", rules["PMMY_KISHORE"]["value"], rules["PMMY_TARUN"]["value"]),
@@ -37,81 +55,34 @@ def compute_mudra(cost: float) -> Dict[str, Any]:
     }
 
 
-def get_sector_specific_scheme(trade: str, cost: float, district: str) -> Optional[Dict[str, Any]]:
-    """Determine sectoral/trade-specific government scheme based on business type."""
-    trade_lower = trade.lower()
+def _withhold(scheme: Dict[str, Any], status: Dict[str, Any], figure_keys) -> Dict[str, Any]:
+    """Replace the figures with None and say why; the scheme name and where to apply stay."""
+    out = dict(scheme)
+    for key in figure_keys:
+        if key in out:
+            out[key] = [] if isinstance(out[key], list) else None
+    out["withheld"] = True
+    out["withheld_reason"] = (f"The official page for {status['label']} changed; the terms are being re-verified. "
+                              "Ask the office for the current terms.")
+    return out
 
-    if any(w in trade_lower for w in ["dairy", "cow", "buffalo", "milk", "cattle", "livestock"]):
-        return {
-            "name": "Kishan Credit Card (KCC) Animal Husbandry & AHIDF",
-            "type": "Sectoral Livestock Working Capital & Infrastructure",
-            "loan_amount": min(cost * 0.90, 200000.0),
-            "interest_rate": "4.0% effective (7% base with 3% prompt repayment subvention)",
-            "margin_money": "Nil up to ₹1.60 Lakhs, 10% above",
-            "highlights": "Subsidized working capital for cattle feed, veterinary care, and insurance; 3% interest subvention under AHIDF.",
-            "how_to_redeem": [
-                "Fill out the simplified 1-page KCC Animal Husbandry application at your nearest Bank branch or PACS (Primary Agricultural Cooperative Society) in " + district + ".",
-                "Provide Aadhaar, Land records (or proof of cattle shed), and ear-tag / veterinary certificate of cattle.",
-                "Disbursement within 14 days directly into savings account with RuPay KCC card."
-            ]
-        }
-    elif any(w in trade_lower for w in ["poultry", "chicken", "broiler", "layer", "egg"]):
-        return {
-            "name": "Poultry Venture Capital Fund (NABARD PVCF / AHIDF)",
-            "type": "Poultry Infrastructure & Breeding Subsidy",
-            "loan_amount": cost * 0.75,
-            "interest_rate": "8.0% - 10.0% p.a.",
-            "margin_money": "10% to 25% depending on scale",
-            "highlights": "25% capital subsidy (33.33% for SC/ST and hilly areas) back-ended through NABARD.",
-            "how_to_redeem": [
-                "Submit project proposal with the bank-ready DPR generated here to any commercial bank or regional rural bank.",
-                "Bank sanctions loan and sends subsidy claim to NABARD Regional Office.",
-                "Subsidy is credited into a Subsidy Reserve Fund account with zero interest charged on that portion."
-            ]
-        }
-    elif any(w in trade_lower for w in ["tailor", "tailoring", "garment", "weaving", "handloom", "embroidery", "textile"]):
-        return {
-            "name": "PM Vishwakarma Scheme / Weaver MUDRA",
-            "type": "Artisan & Traditional Trade Support",
-            "loan_amount": min(cost * 0.95, 100000.0 if cost <= 100000 else 200000.0),
-            "interest_rate": "5.0% fixed concessional",
-            "margin_money": "5% own contribution",
-            "highlights": "Collateral-free credit (₹1 Lakh in Phase 1, ₹2 Lakhs in Phase 2) + ₹15,000 modern toolkit incentive grant + 5 days skill training with ₹500/day stipend.",
-            "how_to_redeem": [
-                "Visit your nearest Common Service Centre (CSC) in " + district + " or apply at pmvishwakarma.gov.in.",
-                "Complete biometric Aadhaar authentication with Gram Panchayat / Urban Local Body verification.",
-                "Attend basic training and receive loan disbursement with 5% fixed interest."
-            ]
-        }
-    elif any(w in trade_lower for w in ["kirana", "shop", "grocery", "retail", "store", "stall", "vendor"]):
-        return {
-            "name": "PM SVANidhi / Stand-Up Micro-Credit",
-            "type": "Micro-Retail & Vendor Working Capital",
-            "loan_amount": min(cost, 50000.0),
-            "interest_rate": "7.0% interest subsidy on prompt digital repayments",
-            "margin_money": "Zero margin required",
-            "highlights": "Collateral-free graduated working capital: ₹10,000 (1st tranche), ₹20,000 (2nd tranche), ₹50,000 (3rd tranche). Cashback up to ₹1,200/yr on digital transactions.",
-            "how_to_redeem": [
-                "Apply online on pmsvanidhi.mohua.gov.in or through any nationalized bank branch in " + district + ".",
-                "Submit Aadhaar, Bank Passbook, and Letter of Recommendation (LOR) or Trade Certificate from local Municipality/Panchayat.",
-                "Disbursement directly to your bank account with QR code for digital cashback."
-            ]
-        }
-    elif any(w in trade_lower for w in ["flour", "oil", "spice", "food", "bakery", "pickle", "processing"]):
-        return {
-            "name": "PM Formalisation of Micro Food Processing Enterprises (PM-FME)",
-            "type": "Food Processing Credit-Linked Capital Subsidy",
-            "loan_amount": cost * 0.65,
-            "interest_rate": "8.5% - 9.5% p.a.",
-            "margin_money": "10% beneficiary contribution",
-            "highlights": "35% credit-linked capital subsidy (maximum ₹10 Lakhs) for machinery, packaging, and unit modernization.",
-            "how_to_redeem": [
-                "Apply online at pmfme.mofpi.gov.in with your Detailed Project Report (DPR).",
-                "Assistance provided by District Resource Person (DRP) at District Industries Centre (DIC) in " + district + ".",
-                "Bank sanctions loan and subsidy is disbursed directly to your loan account."
-            ]
-        }
-    return None
+
+def _with_status(scheme: Dict[str, Any], key: Optional[str], figure_keys) -> Dict[str, Any]:
+    if not key:
+        return scheme
+    status = scheme_status(key)
+    scheme["source_status"] = status
+    if status["status"] == SOURCE_CHANGED:
+        scheme = _withhold(scheme, status, figure_keys)
+        scheme["source_status"] = status
+    return scheme
+
+
+_CORP_FIGURES = ("loan", "margin", "margin_pct", "loan_pct", "rate", "tenure", "morat", "repayment_months",
+                 "repayment_quarters", "quarterly_instalment", "emi", "income_limit")
+_PMEGP_FIGURES = ("subsidy_pct", "subsidy_amount", "own_contribution_pct", "own_contribution", "bank_loan_pct", "bank_loan")
+_MUDRA_FIGURES = ("possible_tiers", "max_loan", "tier")
+
 
 def get_all_eligible_schemes(
     cost: float,
@@ -122,24 +93,22 @@ def get_all_eligible_schemes(
     profile: Optional[Dict[str, Any]] = None
 ) -> Dict[str, Any]:
     """
-    Compile a complete multi-scheme package for an entrepreneur based on project cost and trade.
-    Returns:
-      - primary_sca: NBCFDC / NMDFC / State Channelising Agency scheme (MFS or TLS)
-      - mudra: Pradhan Mantri MUDRA Yojana (Shishu / Kishore / Tarun)
-      - pmegp: Prime Minister's Employment Generation Programme, computed from the applicant profile
-      - sectoral: Sector/Trade specific scheme if applicable
+    Every scheme for the applicant, each from its verified rule file:
+      - primary_sca: the national corporation for the stated category (NSFDC / NBCFDC / NSTFDC), or why none
+      - pmegp: PMEGP for the stated category and area
+      - mudra: MUDRA loan categories for the project cost
+    Trade-specific schemes are not offered: none of their terms is verified from an official source yet.
     """
-    # 1. Concessional loan from the corporation serving the applicant's category (verified rules)
-    primary_calc = compute_corporation_loan(cost, profile)
+    corp = compute_corporation_loan(cost, profile)
+    agency = corp.get("agency") if corp.get("agency") in ("NSFDC", "NBCFDC", "NSTFDC") else None
+    corp = _with_status(corp, agency, _CORP_FIGURES)
+    if corp.get("withheld"):
+        corp["available"] = False
+        corp["reason_code"] = "source_changed"
+        corp["reasons"] = [corp["withheld_reason"]]
 
-    # 2. PMMY / MUDRA: loan categories from the PIB notification; the bank decides amount, rate and margin
-    mudra_scheme = compute_mudra(cost)
-
-    # 3. PMEGP (KVIC/KVIB/DIC): rates depend on the applicant's stated category and area (verified guideline rules)
-    pmegp_scheme = compute_pmegp(cost, trade, profile)
-
-    # 4. Trade-specific schemes are not shown: none of their terms is verified from an official source yet.
-    sectoral_scheme = None
+    pmegp = _with_status(compute_pmegp(cost, trade, profile), "PMEGP", _PMEGP_FIGURES)
+    mudra = _with_status(compute_mudra(cost), "MUDRA", _MUDRA_FIGURES)
 
     return {
         "cost": cost,
@@ -148,8 +117,8 @@ def get_all_eligible_schemes(
         "state": state,
         "available_capital": available_capital,
         "profile": profile or {},
-        "primary_sca": primary_calc,
-        "mudra": mudra_scheme,
-        "pmegp": pmegp_scheme,
-        "sectoral": sectoral_scheme
+        "primary_sca": corp,
+        "mudra": mudra,
+        "pmegp": pmegp,
+        "sectoral": None,
     }

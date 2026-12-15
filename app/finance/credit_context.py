@@ -49,13 +49,14 @@ class CreditContextService:
         inst_share = next((s["value"] for s in state_stats if s.get("statistic_id") == f"AIDIS_KA_RURAL_DEBT_SHARE_INSTITUTIONAL"), 67.2)
         non_inst_share = next((s["value"] for s in state_stats if s.get("statistic_id") == f"AIDIS_KA_RURAL_DEBT_SHARE_NON_INSTITUTIONAL"), 32.5)
 
-        # High informal interest shares (> 20%)
+        # Informal debt at 20% a year or more (Statement 10, all brackets from 20-25% up, read from the data file)
         informal_high_rates = [
-            {"bracket": "20% - 25%", "share_of_informal_debt": 36.3, "source_page": 97},
-            {"bracket": "30% - 50%", "share_of_informal_debt": 18.9, "source_page": 97},
-            {"bracket": "50% - 100%", "share_of_informal_debt": 2.8, "source_page": 97},
+            {"bracket": s["interest_rate_bracket"], "share_of_informal_debt": s["value"], "source_page": s.get("source_page")}
+            for s in state_stats
+            if s.get("indicator") == "NON_INSTITUTIONAL_DEBT_ROI_SHARE_PCT"
+            and s.get("statistic_id", "").split("_ROI_")[-1] in ("20_TO_25", "25_TO_30", "30_TO_50", "50_TO_100")
         ]
-        total_informal_gt_20 = sum(r["share_of_informal_debt"] for r in informal_high_rates)
+        total_informal_gt_20 = round(sum(r["share_of_informal_debt"] for r in informal_high_rates), 1)
 
         return {
             "available": True,
@@ -76,10 +77,10 @@ class CreditContextService:
                 "brackets": informal_high_rates
             },
             "analytical_insight": (
-                f"In rural {state}, {ioi_all}% of households are indebted. Non-institutional moneylenders "
-                f"command {non_inst_share}% of total debt, with {total_informal_gt_20}% of that informal debt "
-                f"bearing extortionate interest above 20% p.a. Transitioning to subsidized institutional finance "
-                f"(SCA 6.5%-8.0% or PMEGP 35% subsidy) eliminates severe cash-flow depletion."
+                f"In rural {state}, {ioi_all}% of households are indebted. Non-institutional lenders "
+                f"hold {non_inst_share}% of outstanding cash debt, and {total_informal_gt_20}% of that informal debt "
+                f"carries interest of 20% a year or more (AIDIS 2019, Statement 10). The concessional loans and "
+                f"subsidies this applicant qualifies for are listed with their own verified terms."
             )
         }
 

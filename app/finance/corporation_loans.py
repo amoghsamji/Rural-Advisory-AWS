@@ -147,6 +147,11 @@ def _nbcfdc(cost: float, income: Optional[float]) -> Dict[str, Any]:
 
 def _nstfdc(cost: float, income: Optional[float], gender: Optional[str]) -> Dict[str, Any]:
     r = _rules("nstfdc_rules.json")
+    # The site's two limits conflict (₹3 lakh vs ₹98,000 rural / ₹1,20,000 urban), but income above the higher
+    # one is outside both, so it is ineligible either way.
+    blocked = _income_check(income, r["NSTFDC_MAX_FAMILY_INCOME"]["value"], "NSTFDC", _src(r["NSTFDC_MAX_FAMILY_INCOME"]))
+    if blocked:
+        return blocked
     if cost > r["NSTFDC_TL_MAX_UNIT_COST"]["value"]:
         return _unavailable(None, "cost_above_ceiling", ["NSTFDC term loans are for units costing up to ₹50 lakh."], "NSTFDC")
     loan = cost * r["NSTFDC_TL_LOAN_PCT"]["value"] / 100.0

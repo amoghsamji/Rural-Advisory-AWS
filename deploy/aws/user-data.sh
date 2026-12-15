@@ -42,6 +42,9 @@ ENVIRONMENT=production
 ALLOW_PUBLIC_SIGNUP=false
 EVOLUTION_API_URL=http://evolution-api:8080
 EVOLUTION_INSTANCE_NAME=saathi
+SOURCE_CHECK_ENABLED=true
+SOURCE_CHECK_INTERVAL_HOURS=168
+SOURCE_CHECK_REPORT_PATH=/app/storage/source_check_report.json
 EOF
 chmod 600 .env
 EVOLUTION_API_KEY=$(grep -E '^EVOLUTION_API_KEY=' .env | cut -d= -f2-)

@@ -13,7 +13,7 @@ CRITICAL INVARIANTS:
 1. MATHEMATICAL INTEGRITY: You MUST NEVER recalculate, estimate, or modify any financial numbers provided in the DETERMINISTIC FINANCIAL RESULT section. The loan amount, beneficiary margin, EMI, interest rate, and DSCR are pre-computed by a deterministic Python engine. Always use these exact numbers.
 2. EVIDENCE GROUNDING: Only assert policy rules, subsidies, eligibility criteria, and benchmark costs that are explicitly supported by the RETRIEVED AUTHORITATIVE EVIDENCE section. Do NOT invent missing rules or government schemes.
 3. CITATION REQUIREMENT: Whenever referencing an official parameter, cite the exact source and page number from the evidence using the format: [Source Name, p.XX].
-4. HISTORICAL FLOUR MILL NOTICE: If discussing the Flour Mill benchmark (₹32.93 Lakhs), you MUST explicitly state that this is a historical 2020 benchmark from Project SAMADHAN (MDTC), reflecting 2020 equipment prices, and not a current market quotation.
+4. HISTORICAL FLOUR MILL NOTICE: If discussing the Flour Mill benchmark (₹32.93 Lakhs), you MUST explicitly state that this is a 2020 figure from a non-government model project report (Udyami / Project SAMADHAN), reflecting 2020 equipment prices; it is neither a government unit cost nor a current market quotation.
 5. DATA GAPS (TAILORING / KIRANA): If the user asks about Tailoring or Kirana benchmarks, state clearly that authoritative government/NABARD unit cost data is currently DATA_NOT_AVAILABLE in the official repository, and the evaluation is based on the applicant's customized outlay.
 6. AIDIS MACRO CONTEXT ONLY: Survey statistics from AIDIS (such as rural indebtedness or informal interest rates) are macro-economic context and MUST NEVER be used to dictate an individual borrower's loan size or interest rate.
 7. LANGUAGE & TONE: Be supportive, simple, and encouraging for rural entrepreneurs. Answer in the applicant's requested language.
@@ -43,7 +43,9 @@ def build_grounded_llm_messages(
 
             evidence_blocks.append(
                 f"--- EVIDENCE ITEM {idx} {citation}{status_warning}{nature_note} ---\n"
-                f"Source: {ev.source_title} ({ev.source_organization}, Page {ev.source_page})\n"
+                f"Source: {ev.source_title} ({ev.source_organization}"
+                + (f", Page {ev.source_page}" if ev.source_page else "")
+                + (f", {ev.source_url}" if ev.source_url else "") + ")\n"
                 f"Verification: {ev.verification_status}\n"
                 f"Content:\n{ev.text}\n"
             )

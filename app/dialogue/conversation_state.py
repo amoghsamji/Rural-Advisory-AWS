@@ -23,7 +23,6 @@ from app.ai.extraction import extract_entrepreneur_details, generate_advisory_me
 from app.dialogue import intake
 from app.dialogue.chat_format import to_chat_markdown
 from app.finance.benchmarks import get_trade_benchmark
-from app.finance.calculator import calculate_financial_structure, validate_project_cost
 from app.dpr.generator import generate_dpr_pdf
 from app.storage import save_dpr_pdf, upload_dpr_pdf
 
@@ -630,37 +629,37 @@ def _handle_user_turn(db, beneficiary, user_text: str, from_voice: bool = False)
         if lang == "kannada":
             msg = (
                 "ನಾನು ನಿಮ್ಮ ಎಐ ಗ್ರಾಮೀಣ ಉದ್ಯಮ ಸಲಹೆಗಾರ. 🙏\n\n"
-                "ನಾನು ಸ್ಥಳೀಯ ವ್ಯಾಪಾರಿಗಳು ಮತ್ತು ಗ್ರಾಮೀಣ ಉದ್ಯಮಿಗಳಿಗೆ ಸರ್ಕಾರಿ ರಿಯಾಯಿತಿ ಸಾಲಗಳು (MFS/TLS 6.5%-8%), "
-                "PMEGP 35% ಸಬ್ಸಿಡಿ ಮತ್ತು ಮುದ್ರಾ ಸಾಲಗಳನ್ನು ಲೆಕ್ಕಾಚಾರ ಮಾಡಿ ಬ್ಯಾಂಕ್-ಸಿದ್ಧ ಯೋಜನಾ ವರದಿ (DPR) ತಯಾರಿಸಲು ಸಹಾಯ ಮಾಡುತ್ತೇನೆ.\n\n"
+                "ನಾನು ಸ್ಥಳೀಯ ವ್ಯಾಪಾರಿಗಳು ಮತ್ತು ಗ್ರಾಮೀಣ ಉದ್ಯಮಿಗಳಿಗೆ SC/ST/ಹಿಂದುಳಿದ ವರ್ಗಗಳ ಅಭಿವೃದ್ಧಿ ನಿಗಮಗಳ ರಿಯಾಯಿತಿ ಸಾಲಗಳು, "
+                "PMEGP ಸಬ್ಸಿಡಿ ಮತ್ತು ಮುದ್ರಾ ಸಾಲಗಳನ್ನು ಲೆಕ್ಕಾಚಾರ ಮಾಡಿ ಬ್ಯಾಂಕ್-ಸಿದ್ಧ ಯೋಜನಾ ವರದಿ (DPR) ತಯಾರಿಸಲು ಸಹಾಯ ಮಾಡುತ್ತೇನೆ.\n\n"
                 "ನೀವು ಯಾವ ವ್ಯಾಪಾರವನ್ನು, ಯಾವ ಜಿಲ್ಲೆಯಲ್ಲಿ, ಎಷ್ಟು ಬಂಡವಾಳದೊಂದಿಗೆ ಪ್ರಾರಂಭಿಸಲು ಬಯಸುತ್ತೀರಿ ಎಂದು ತಿಳಿಸಿ!"
             )
         elif lang == "hindi":
             msg = (
                 "मैं आपका एआई ग्रामीण उद्यम सलाहकार हूँ। 🙏\n\n"
-                "मैं स्थानीय व्यापारियों और उद्यमियों के लिए सरकारी रियायती ऋण (MFS/TLS 6.5%-8%), "
-                "PMEGP 35% सब्सिडी और मुद्रा ऋण की गणना करके बैंक-तैयार प्रोजेक्ट रिपोर्ट (DPR) बनाने में मदद करता हूँ।\n\n"
+                "मैं स्थानीय व्यापारियों और उद्यमियों के लिए SC/ST/पिछड़ा वर्ग विकास निगमों के रियायती ऋण, "
+                "PMEGP सब्सिडी और मुद्रा ऋण की गणना करके बैंक-तैयार प्रोजेक्ट रिपोर्ट (DPR) बनाने में मदद करता हूँ।\n\n"
                 "बताएं कि आप कौन सा व्यवसाय, किस जिले में, कितनी पूंजी के साथ शुरू करना चाहते हैं!"
             )
         elif lang == "telugu":
             msg = (
                 "నేను మీ AI గ్రామీణ వ్యాపార సలహాదారుని. 🙏\n\n"
-                "నేను స్థానిక వ్యాపారులు మరియు గ్రామీణ పారిశ్రామికవేత్తలకు ప్రభుత్వ రాయితీ రుణాలు (MFS/TLS 6.5%-8%), "
-                "PMEGP 35% సబ్సిడీ మరియు ముద్రా రుణాలను లెక్కించి బ్యాంక్-సిద్ధ ప్రాజెక్ట్ నివేదిక (DPR) తయారు చేయడానికి సహాయం చేస్తాను.\n\n"
+                "నేను స్థానిక వ్యాపారులు మరియు గ్రామీణ పారిశ్రామికవేత్తలకు SC/ST/వెనుకబడిన తరగతుల అభివృద్ధి కార్పొరేషన్ల రాయితీ రుణాలు, "
+                "PMEGP సబ్సిడీ మరియు ముద్రా రుణాలను లెక్కించి బ్యాంక్-సిద్ధ ప్రాజెక్ట్ నివేదిక (DPR) తయారు చేయడానికి సహాయం చేస్తాను.\n\n"
                 "మీరు ఏ వ్యాపారాన్ని, ఏ జిల్లాలో, ఎంత పెట్టుబడితో ప్రారంభించాలనుకుంటున్నారో తెలియజేయండి!"
             )
         elif lang == "marathi":
             msg = (
                 "मी आपला एआय ग्रामीण उद्योग सल्लागार आहे. 🙏\n\n"
-                "मी स्थानिक व्यापारी आणि ग्रामीण उद्योजकांसाठी सरकारी सवलतीचे कर्ज (MFS/TLS 6.5%-8%), "
-                "PMEGP 35% सबसिडी आणि मुद्रा कर्ज यांचे नियोजन करून बँक-तयार प्रकल्प अहवाल (DPR) तयार करण्यास मदत करतो.\n\n"
+                "मी स्थानिक व्यापारी आणि ग्रामीण उद्योजकांसाठी SC/ST/मागासवर्ग विकास महामंडळांचे सवलतीचे कर्ज, "
+                "PMEGP सबसिडी आणि मुद्रा कर्ज यांचे नियोजन करून बँक-तयार प्रकल्प अहवाल (DPR) तयार करण्यास मदत करतो.\n\n"
                 "आपण कोणता व्यवसाय, कोणत्या जिल्ह्यात आणि किती भांडवलासह सुरू करू इच्छिता ते सांगा!"
             )
         else:
             msg = (
                 "I am your AI Rural Enterprise Advisor. 🙏\n\n"
                 "I help rural entrepreneurs and hyper-local business owners structure bank-ready loan proposals, "
-                "calculate eligibility for government concessional schemes (MFS/TLS at 6.5%-8%), "
-                "claim PMEGP capital subsidies (up to 35%), and generate official Detailed Project Reports (DPR).\n\n"
+                "check eligibility for concessional loans from the SC/ST/Backward Class finance corporations, "
+                "PMEGP subsidies and MUDRA loans, and prepare a bank-ready Detailed Project Report (DPR).\n\n"
                 "Tell me which business trade you want to start, your district, and your required budget to get started!"
             )
         send_channel_text(beneficiary, msg)
@@ -694,7 +693,7 @@ def _handle_user_turn(db, beneficiary, user_text: str, from_voice: bool = False)
             f"You are a helpful Rural Enterprise Lending Advisor. The entrepreneur has received advisory for their "
             f"{trade} in {district} {cost_str}. "
             f"Answer their message concisely, politely, and strictly in {lang} language. "
-            f"At the end, remind them: 'Reply GENERATE DPR whenever you are ready to download your official bank report PDF.'"
+            f"At the end, remind them: 'Reply GENERATE DPR whenever you are ready to download your project report PDF.'"
         )
         try:
             from app.ai.llm_client import call_llm_chat
@@ -715,15 +714,15 @@ def _handle_user_turn(db, beneficiary, user_text: str, from_voice: bool = False)
 
         # Fallback reminder if LLM unavailable
         if lang == "kannada":
-            fallback_ans = f"ನಿಮ್ಮ {trade} ಯೋಜನೆಯ ಅಧಿಕೃತ ಬ್ಯಾಂಕ್ ಯೋಜನಾ ವರದಿಯನ್ನು (PDF) ಡೌನ್‌ಲೋಡ್ ಮಾಡಲು 'GENERATE DPR' ಎಂದು ಉತ್ತರಿಸಿ."
+            fallback_ans = f"ನಿಮ್ಮ {trade} ಯೋಜನೆಯ ಬ್ಯಾಂಕ್-ಸಿದ್ಧ ಯೋಜನಾ ವರದಿಯನ್ನು (PDF) ಡೌನ್‌ಲೋಡ್ ಮಾಡಲು 'GENERATE DPR' ಎಂದು ಉತ್ತರಿಸಿ."
         elif lang == "hindi":
-            fallback_ans = f"अपने {trade} उद्यम की आधिकारिक बैंक रिपोर्ट डाउनलोड करने के लिए 'GENERATE DPR' लिखकर भेजें।"
+            fallback_ans = f"अपने {trade} उद्यम की बैंक-तैयार प्रोजेक्ट रिपोर्ट (PDF) डाउनलोड करने के लिए 'GENERATE DPR' लिखकर भेजें।"
         elif lang == "telugu":
-            fallback_ans = f"మీ {trade} ప్రాజెక్ట్ అధికారిక బ్యాంక్ నివేదికను (PDF) డౌన్‌లోడ్ చేయడానికి 'GENERATE DPR' అని రిప్లై ఇవ్వండి."
+            fallback_ans = f"మీ {trade} ప్రాజెక్ట్ బ్యాంక్-సిద్ధ నివేదికను (PDF) డౌన్‌లోడ్ చేయడానికి 'GENERATE DPR' అని రిప్లై ఇవ్వండి."
         elif lang == "marathi":
-            fallback_ans = f"आपल्या {trade} प्रकल्पाचा अधिकृत बँक अहवाल (PDF) डाउनलोड करण्यासाठी 'GENERATE DPR' लिहून पाठवा."
+            fallback_ans = f"आपल्या {trade} प्रकल्पाचा बँक-तयार अहवाल (PDF) डाउनलोड करण्यासाठी 'GENERATE DPR' लिहून पाठवा."
         else:
-            fallback_ans = f"Reply 'GENERATE DPR' whenever you are ready to download your official bank report PDF for your {trade}."
+            fallback_ans = f"Reply 'GENERATE DPR' whenever you are ready to download your project report PDF for your {trade}."
         send_channel_text(beneficiary, fallback_ans)
         if from_voice:
             _send_voice_audio_reply(beneficiary, fallback_ans, lang)
@@ -744,7 +743,10 @@ def _handle_user_turn(db, beneficiary, user_text: str, from_voice: bool = False)
     from app.retrieval.router import classify_query_intent, execute_authoritative_routing, QueryIntent
     rag_intent, _ = classify_query_intent(text_clean)
     if rag_intent in [QueryIntent.FACTUAL, QueryIntent.MIXED, QueryIntent.DATA_UNAVAILABLE]:
-        routing_res = execute_authoritative_routing(text_clean, language=lang)
+        # The applicant's stated details, so any loan figure is for their own category (never assumed)
+        routing_res = execute_authoritative_routing(
+            text_clean, language=lang, project_cost=context.get("project_cost"),
+            profile=intake.profile_for_records(context), trade=context.get("trade"), district=context.get("district"))
         send_channel_text(beneficiary, routing_res["answer"])
         if from_voice:
             _send_voice_audio_reply(beneficiary, routing_res["answer"], lang)
@@ -760,7 +762,7 @@ def _generate_clarification_question(missing: list, trade: Optional[str], distri
         if lang == "kannada":
             return (
                 "ನಮಸ್ಕಾರ! ಗ್ರಾಮೀಣ ಕಿರು-ಉದ್ಯಮ ಮತ್ತು ಸ್ಥಳೀಯ ವ್ಯಾಪಾರ ಸಲಹಾ ಸೇವೆಗೆ ಸ್ವಾಗತ. 🙏\n\n"
-                "ನಿಮ್ಮ ಯೋಜನೆಗೆ ಲಭ್ಯವಿರುವ ಸರ್ಕಾರಿ ಸಾಲ (MFS/TLS), ಮುದ್ರಾ ಸಾಲ ಹಾಗೂ 35% ವರೆಗಿನ PMEGP ಸಬ್ಸಿಡಿ ವಿವರಗಳನ್ನು ತಿಳಿಸಲು, ದಯವಿಟ್ಟು ಈ 3 ವಿವರಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಿ:\n\n"
+                "ನಿಮ್ಮ ಯೋಜನೆಗೆ ಲಭ್ಯವಿರುವ ರಿಯಾಯಿತಿ ಸಾಲ, ಮುದ್ರಾ ಸಾಲ ಹಾಗೂ PMEGP ಸಬ್ಸಿಡಿ ವಿವರಗಳನ್ನು ತಿಳಿಸಲು, ದಯವಿಟ್ಟು ಈ 3 ವಿವರಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಿ:\n\n"
                 "1. 🏪 *ನೀವು ಯಾವ ವ್ಯಾಪಾರ/ಉದ್ಯಮ ಪ್ರಾರಂಭಿಸಲು ಬಯಸುತ್ತೀರಿ?* (ಉದಾ: ಕಿರಾಣಿ ಅಂಗಡಿ, ಹೈನುಗಾರಿಕೆ/ಹಸು, ಟೈಲರಿಂಗ್, ಕೋಳಿ ಸಾಕಾಣಿಕೆ, ಹಿಟ್ಟಿನ ಗಿರಣಿ)\n"
                 "2. 📍 *ನಿಮ್ಮ ಜಿಲ್ಲೆ ಯಾವುದು?* (ಉದಾ: ಬೆಳಗಾವಿ, ಮೈಸೂರು, ಧಾರವಾಡ, ಮಂಡ್ಯ)\n"
                 "3. 💰 *ನಿಮ್ಮ ಅಂದಾಜು ಒಟ್ಟು ಯೋಜನಾ ವೆಚ್ಚ (ಬಜೆಟ್) ಎಷ್ಟು?* (ಉದಾ: ₹50,000, ₹1,20,000, ₹3,00,000)\n\n"
@@ -769,7 +771,7 @@ def _generate_clarification_question(missing: list, trade: Optional[str], distri
         elif lang == "hindi":
             return (
                 "नमस्ते! ग्रामीण सूक्ष्म उद्यम वित्तीय सलाहकार में आपका स्वागत है। 🙏\n\n"
-                "आपके व्यवसाय के लिए सबसे उपयुक्त सरकारी योजनाएं, रियायती ऋण और 35% तक सब्सिडी जानने के लिए कृपया यह विवरण बताएं:\n\n"
+                "आपके व्यवसाय के लिए सबसे उपयुक्त सरकारी योजनाएं, रियायती ऋण और सब्सिडी जानने के लिए कृपया यह विवरण बताएं:\n\n"
                 "1. 🏪 *आप कौन सा व्यवसाय/उद्योग शुरू करना चाहते हैं?* (उदा: किराना दुकान, डेयरी/गाय पालन, सिलाई, मुर्गी पालन)\n"
                 "2. 📍 *आपका जिला कौन सा है?* (उदा: बेलगावी, मैसूरु, धारवाड़)\n"
                 "3. 💰 *आपकी अनुमानित कुल परियोजना लागत (बजट) कितनी है?* (उदा: ₹50,000, ₹1,20,000, ₹3,00,000)"
@@ -777,25 +779,25 @@ def _generate_clarification_question(missing: list, trade: Optional[str], distri
         elif lang == "telugu":
             return (
                 "నమస్కారం! గ్రామీణ సూక్ష్మ-వ్యాపార సలహా కేంద్రానికి స్వాగతం. 🙏\n\n"
-                "మీ ప్రాజెక్ట్‌కు అందుబాటులో ఉన్న ప్రభుత్వ రాయితీ రుణాలు (MFS/TLS), ముద్రా రుణాలు మరియు 35% వరకు PMEGP సబ్సిడీ వివరాలను తెలుసుకోవడానికి, దయచేసి ఈ 3 వివరాలను తెలియజేయండి:\n\n"
+                "మీ ప్రాజెక్ట్‌కు అందుబాటులో ఉన్న రాయితీ రుణాలు, ముద్రా రుణాలు మరియు PMEGP సబ్సిడీ వివరాలను తెలుసుకోవడానికి, దయచేసి ఈ 3 వివరాలను తెలియజేయండి:\n\n"
                 "1. 🏪 *మీరు ఏ వ్యాపారం/పరిశ్రమను ప్రారంభించాలనుకుంటున్నారు?* (ఉదా: కిరాణా దుకాణం, పాడి పరిశ్రమ/ఆవులు, టైలరింగ్, కోళ్ల పెంపకం, పిండి మిల్లు)\n"
-                "2. 📍 *మీ జిల్లా ఏది?* (ఉదా: గుంటూరు, విజయవాడ, వరంగల్, కర్నూలు, విశాఖపట్నం)\n"
+                "2. 📍 *మీ జిల్లా ఏది?* (ఉదా: బళ్లారి, రాయచూరు, కోలారు, బెంగళూరు గ్రామీణ)\n"
                 "3. 💰 *మీ అంచనా ప్రాజెక్ట్ ఖర్చు (బడ్జెట్) ఎంత?* (ఉదా: ₹50,000, ₹1,20,000, ₹3,00,000)\n\n"
                 "దయచేసి సమాధానం ఇవ్వండి, మేము మీకు పూర్తి రుణ మరియు సబ్సిడీ వివరాలను అందిస్తాము."
             )
         elif lang == "marathi":
             return (
                 "नमस्कार! ग्रामीण सूक्ष्म-उद्योग आणि स्थानिक व्यवसाय सल्ला केंद्रात आपले स्वागत आहे. 🙏\n\n"
-                "आपल्या व्यवसायासाठी उपलब्ध सरकारी सवलतीचे कर्ज (MFS/TLS), मुद्रा कर्ज आणि ३५% पर्यंत PMEGP सबसिडीचे तपशील जाणून घेण्यासाठी, कृपया हे ३ तपशील सांगा:\n\n"
+                "आपल्या व्यवसायासाठी उपलब्ध सवलतीचे कर्ज, मुद्रा कर्ज आणि PMEGP सबसिडीचे तपशील जाणून घेण्यासाठी, कृपया हे ३ तपशील सांगा:\n\n"
                 "1. 🏪 *आपण कोणता व्यवसाय/उद्योग सुरू करू इच्छिता?* (उदा: किराणा दुकान, दुग्ध व्यवसाय/गाय, शिलाई काम, कुक्कुटपालन, पिठाची गिरणी)\n"
-                "2. 📍 *आपला जिल्हा कोणता आहे?* (उदा: पुणे, नागपूर, नाशिक, कोल्हापूर, सोलापूर)\n"
+                "2. 📍 *आपला जिल्हा कोणता आहे?* (उदा: बेळगावी, विजयपूर, कलबुर्गी, बीदर)\n"
                 "3. 💰 *आपला अंदाजे एकूण प्रकल्प खर्च (भांडवल) किती आहे?* (उदा: ₹50,000, ₹1,20,000, ₹3,00,000)\n\n"
                 "कृपया उत्तर द्या, आम्ही आपल्याला संपूर्ण कर्ज व सबसिडीचे तपशील देऊ."
             )
         else:
             return (
                 "Namaste! Welcome to the Rural Micro-Enterprise & Hyper-Local Business Advisory. 🙏\n\n"
-                "To identify the best government concessional loans (MFS/TLS), MUDRA bank credit, and PMEGP capital subsidies (up to 35%) for you, please share:\n\n"
+                "To identify the best concessional loans, MUDRA bank credit and PMEGP subsidies for you, please share:\n\n"
                 "1. 🏪 *What business/trade do you want to start?* (e.g., Kirana store, Dairy cow unit, Tailoring, Poultry farm, Flour mill)\n"
                 "2. 📍 *Which district are you located in?* (e.g., Belagavi, Mysuru, Dharwad)\n"
                 "3. 💰 *What is your estimated total project cost or required budget?* (e.g., ₹50,000, ₹1,20,000, ₹3,00,000)\n\n"
@@ -822,9 +824,9 @@ def _generate_clarification_question(missing: list, trade: Optional[str], distri
         elif lang == "hindi":
             questions.append(f"📍 *{trade_label} आप किस जिले में शुरू करने की योजना बना रहे हैं?*")
         elif lang == "telugu":
-            questions.append(f"📍 *{trade_label}ను మీరు ఏ జిల్లాలో ప్రారంభించాలని యోచిస్తున్నారు?* (ఉదా: గుంటూరు, విశాఖపట్నం, వరంగల్)")
+            questions.append(f"📍 *{trade_label}ను మీరు ఏ జిల్లాలో ప్రారంభించాలని యోచిస్తున్నారు?* (ఉదా: బళ్లారి, రాయచూరు, కోలారు)")
         elif lang == "marathi":
-            questions.append(f"📍 *{trade_label} आपण कोणत्या जिल्ह्यात सुरू करण्याचा विचार करत आहात?* (उदा: पुणे, नाशिक, कोल्हापूर)")
+            questions.append(f"📍 *{trade_label} आपण कोणत्या जिल्ह्यात सुरू करण्याचा विचार करत आहात?* (उदा: बेळगावी, विजयपूर, बीदर)")
         else:
             questions.append(f"📍 *Which district will your {trade_label} be located in?* (e.g., Belagavi, Mysuru, Dharwad)")
 

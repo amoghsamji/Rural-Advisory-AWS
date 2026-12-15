@@ -48,10 +48,10 @@ def test_poultry_factual_query():
 
 # 3. Flour Mill factual query
 def test_flour_mill_factual_query():
+    """The flour mill figure is from a non-government report: verified retrieval must not serve it."""
     res = execute_authoritative_routing("What is the mini flour mill machinery cost in project profile?", language="english")
-    assert res["intent"] == QueryIntent.FACTUAL.value
-    assert any("SAMADHAN" in c or "Flour Mill" in c for c in res["citations"])
-    assert any("32.93" in e["text"] for e in res["evidence"])
+    assert not any("SAMADHAN" in c for c in res["citations"])
+    assert not any("32.93" in e["text"] for e in res["evidence"])
 
 # 4. PMEGP factual query
 def test_pmegp_factual_query():
@@ -106,11 +106,12 @@ def test_pmmy_unverified_handling():
 
 # 9. Dairy financial calculation
 def test_dairy_financial_calculation():
-    res = execute_authoritative_routing("Calculate EMI for dairy loan of ₹2 lakh", language="english")
+    res = execute_authoritative_routing("Calculate EMI for dairy loan of ₹2 lakh", language="english", profile={"social_category": "sc", "annual_family_income": 200000})
     assert res["intent"] == QueryIntent.FINANCIAL.value
     assert res["financial_result"] is not None
     assert res["financial_result"]["cost"] == 200000.0
-    assert res["financial_result"]["emi"] > 0
+    assert res["financial_result"]["agency"] == "NSFDC"
+    assert res["financial_result"]["quarterly_instalment"] > 0
     assert res["financial_result"]["margin"] > 0
     assert res["retrieval_used"] is False
 
@@ -118,7 +119,7 @@ def test_dairy_financial_calculation():
 def test_mixed_dairy_query():
     res = execute_authoritative_routing(
         "NABARD says dairy costs ₹2.29 lakh. I want to borrow ₹2 lakh. Calculate EMI.",
-        language="english"
+        language="english", profile={"social_category": "sc", "annual_family_income": 200000}
     )
     assert res["intent"] == QueryIntent.MIXED.value
     assert res["financial_result"] is not None
@@ -129,9 +130,12 @@ def test_mixed_dairy_query():
 
 # 11. Flour Mill historical warning
 def test_flour_mill_historical_warning():
-    res = execute_authoritative_routing("How much does a mini flour mill cost?", language="english")
-    assert "2020" in res["answer"]
-    assert "SAMADHAN" in res["answer"] or any("SAMADHAN" in c for c in res["citations"])
+    """If the non-government flour mill figure is ever shown, it is labelled as 2020 and non-government."""
+    from app.finance.repository import benchmark_repository
+    bench = benchmark_repository.get_benchmark("mini flour mill", real_data_only=True)
+    assert "2020" in bench["historical_warning"]
+    assert "non-government" in bench["summary"]
+    assert "official" not in bench["summary"].lower().replace("non-government", "")
 
 # 12. Citation generation
 def test_citation_generation():
@@ -148,7 +152,7 @@ def test_citation_generation():
         relevance_score=0.95,
         document_hash="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     )
-    assert ev.to_citation_string() == "[NABARD Karnataka Unit Cost Booklet 2026, p.41]"
+    assert ev.to_citation_string() == "[NABARD Karnataka Unit Cost Booklet 2026-27, p.41]"
 
 # 13. REAL_DATA_ONLY synthetic fallback prevention
 def test_real_data_only_synthetic_fallback_prevention():
@@ -194,23 +198,25 @@ def test_voice_stt_retrieval_routing():
 # 16. Financial isolation: LLM output contradiction resistance
 def test_llm_financial_contradiction_resistance():
     """
-    Verifies that even if an LLM hallucinates an arbitrary number (e.g. ₹99,999 EMI),
-    the structured financial result and sanction figures remain strictly determined
-    by the deterministic Python financial engine.
+    Even if an LLM hallucinates an arbitrary number (e.g. ₹99,999 EMI), the structured result stays
+    exactly what the verified engine computes for the applicant's category.
     """
+    from app.finance.corporation_loans import compute_corporation_loan
     hallucinated_llm_response = (
         "Based on my analysis, your EMI will be ₹99,999 per month and your loan is ₹10,00,000."
     )
     with patch("app.ai.llm_client.call_llm_chat", return_value=hallucinated_llm_response):
         res = execute_authoritative_routing(
             "NABARD says dairy costs ₹2.29 lakh. I want to borrow ₹2 lakh. Calculate EMI.",
-            language="english"
+            language="english", profile={"social_category": "sc", "annual_family_income": 200000}
         )
         assert res["intent"] == QueryIntent.MIXED.value
-        # The structured mathematical result must NEVER adopt the hallucinated number
-        assert res["financial_result"]["emi"] == 3397.18
-        assert res["financial_result"]["emi"] != 99999
-        assert res["financial_result"]["loan"] <= 229000.0
+        fin = res["financial_result"]
+        expected = compute_corporation_loan(fin["cost"], {"social_category": "sc", "annual_family_income": 200000})
+        assert fin["emi"] == expected["emi"]
+        assert fin["emi"] != 99999
+        assert fin["loan"] <= 229000.0
+        assert "99,999" not in res["answer"] or "Authoritative Verification" in res["answer"]
 
 # 17. Expanded NABARD activity retrieval
 @pytest.mark.parametrize("query,expected_page,keyword", [

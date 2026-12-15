@@ -17,6 +17,7 @@ Validates:
 14. Synthetic fallback is blocked under REAL_DATA_ONLY=True
 """
 import io
+import os
 import pytest
 from pypdf import PdfReader
 from app.finance.repository import (
@@ -24,7 +25,7 @@ from app.finance.repository import (
     BenchmarkSourceType,
     VerificationStatus
 )
-from app.finance.calculator import calculate_financial_structure
+from app.finance.corporation_loans import compute_corporation_loan
 from app.finance.multi_schemes import get_all_eligible_schemes
 from app.finance.deviation import analyze_benchmark_deviation
 from app.finance.credit_context import credit_context_service
@@ -113,27 +114,27 @@ def test_pmmy_unverified_values_cannot_enter_authoritative_calculations():
     assert mudra["margin_money"] is None
     assert "loan_amount" not in mudra
 
-# 10. Derived EMI has no fake source citation
-def test_derived_emi_has_no_fake_source_citation():
-    res = calculate_financial_structure(229000.0)
-    evidence = res["evidence"]
-    derived_records = {r["parameter"]: r for r in evidence["derived_records"]}
-    emi_rec = derived_records["monthly_emi"]
-    assert emi_rec["source_type"] == "DERIVED_MATHEMATICAL"
-    assert emi_rec["source_id"] is None
-    assert emi_rec["source_page"] is None
-    assert "loan_amount" in emi_rec["derived_from"]
-    assert "interest_rate" in emi_rec["derived_from"]
+# 10. Every rule a corporation loan cites exists in its verified rule file; the instalment cites none
+def test_corporation_loan_cites_only_real_rules():
+    import json
+    files = {"NSFDC": "nsfdc_rules.json", "NBCFDC": "nbcfdc_rules.json", "NSTFDC": "nstfdc_rules.json"}
+    for category in ("sc", "obc", "st"):
+        res = compute_corporation_loan(229000.0, {"social_category": category, "annual_family_income": 90000})
+        with open(os.path.join("data", "processed", "schemes", files[res["agency"]]), encoding="utf-8") as f:
+            rules = {r["rule_id"]: r for r in json.load(f)["rules"]}
+        assert res["sources"], category
+        for src in res["sources"]:
+            assert src["rule_id"] in rules
+            assert rules[src["rule_id"]]["source_id"] == src["source_id"]
+        assert not any("INSTALMENT" in s["rule_id"] or "EMI" in s["rule_id"] for s in res["sources"])
 
-# 11. DSCR is marked as derived
-def test_dscr_is_marked_as_derived():
-    res = calculate_financial_structure(229000.0)
-    prov_table = res["provenance_table"]
-    derived_entries = [row for row in prov_table if row["type"] == "DERIVED_CALCULATION"]
-    assert len(derived_entries) >= 3
-    for entry in derived_entries:
-        assert entry["page"] == "—"
-        assert entry["source"] == "Derived by Deterministic Engine"
+# 11. The instalment is derived from the cited loan, rate and tenure only
+def test_instalment_is_derived_from_rule_values():
+    from app.finance.corporation_loans import quarterly_instalment
+    res = compute_corporation_loan(229000.0, {"social_category": "sc", "annual_family_income": 200000})
+    expected = quarterly_instalment(res["loan"], res["rate"], res["repayment_quarters"])
+    assert res["quarterly_instalment"] == round(expected, 2)
+    assert res["emi"] == round(expected / 3.0, 2)
 
 # 12. DPR contains provenance
 def test_dpr_contains_provenance():

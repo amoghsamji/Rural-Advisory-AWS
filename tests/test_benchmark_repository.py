@@ -24,7 +24,7 @@ from app.finance.repository import (
     benchmark_repository
 )
 from app.finance.benchmarks import get_trade_benchmark
-from app.finance.calculator import calculate_financial_structure
+from app.finance.corporation_loans import compute_corporation_loan
 
 @pytest.fixture
 def repo():
@@ -139,13 +139,14 @@ def test_repository_records_always_preserve_provenance(repo):
 # 12. Financial calculations remain deterministic
 def test_financial_calculations_remain_deterministic():
     # Test identical input produces identical output across 10 iterations
-    calc_1 = calculate_financial_structure(project_cost=229000.0)
+    profile = {"social_category": "sc", "annual_family_income": 200000}
+    calc_1 = compute_corporation_loan(229000.0, profile)
     for _ in range(10):
-        calc_n = calculate_financial_structure(project_cost=229000.0)
+        calc_n = compute_corporation_loan(229000.0, profile)
         assert calc_1 == calc_n
-    # Assert exact calculated values
+    # Assert exact calculated values (NSFDC term loan for an SC applicant)
     assert calc_1["cost"] == 229000.0
-    assert calc_1["scheme"] == "TERM_LOAN"
+    assert calc_1["scheme"] == "NSFDC_TERM_LOAN"
     assert calc_1["loan"] == 0.90 * 229000.0
     assert calc_1["margin"] == 229000.0 - calc_1["loan"]
     assert calc_1["emi"] > 0

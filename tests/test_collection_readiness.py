@@ -22,6 +22,9 @@ def _empty_collection_workspace(tmp_path):
     (data_root / "manifests").mkdir(parents=True)
     (data_root / "processed").mkdir()
     shutil.copy(os.path.join(REPO_DATA, "manifests", "sources_manifest.json"), data_root / "manifests")
+    # The search chunks are generated from the processed rule and benchmark files
+    for sub in ("nabard", "schemes", "aidis"):
+        shutil.copytree(os.path.join(REPO_DATA, "processed", sub), data_root / "processed" / sub)
 
     qdrant_path = str(data_root / "qdrant_db")
     client = QdrantClient(path=qdrant_path)

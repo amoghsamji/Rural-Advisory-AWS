@@ -30,18 +30,25 @@ class RetrievedEvidence(BaseModel):
         """
         Formats a standard citation from evidence metadata.
         Example: [NABARD Karnataka Unit Cost Booklet 2026-27, p.41]
+        Web pages have no page number (source_page 0), so the citation names the page instead.
         """
-        year_str = f" {self.publication_year}" if self.publication_year else ""
+        page = f", p.{self.source_page}" if self.source_page else ""
+        sid = self.source_id
         if "NABARD" in self.source_organization:
-            return f"[NABARD Karnataka Unit Cost Booklet{year_str}, p.{self.source_page}]"
-        elif "SAMADHAN" in self.source_id:
-            return f"[Project SAMADHAN Flour Mill Profile, 2020, p.{self.source_page}]"
-        elif "PMEGP" in self.source_id:
-            return f"[PMEGP Revised Guidelines 2022-23, p.{self.source_page}]"
-        elif "AIDIS" in self.source_id:
-            return f"[AIDIS NSS Report No. 588, p.{self.source_page}]"
-        elif "RBI" in self.source_id:
-            return f"[RBI PSL Master Directions 2025, p.{self.source_page}]"
-        elif "PMMY" in self.source_id:
-            return f"[MUDRA Partner Guidelines (Unverified for end-borrowers), p.{self.source_page}]"
-        return f"[{self.source_title}, p.{self.source_page}]"
+            return f"[NABARD Karnataka Unit Cost Booklet 2026-27{page}]"
+        if "SAMADHAN" in sid:
+            return f"[Non-government 2020 flour mill project report (Udyami / Project SAMADHAN){page}]"
+        if "PMEGP" in sid:
+            return f"[PMEGP Revised Guidelines dated 07-12-2023{page}]"
+        if sid.startswith("PIB_PMMY"):
+            return f"[PIB release on MUDRA loans, 29-10-2024{page}]"
+        if "AIDIS" in sid:
+            return f"[AIDIS 2019, NSS Report No. 588{page}]"
+        if "RBI" in sid:
+            return f"[RBI PSL Master Directions 2025{page}]"
+        if sid.startswith("PMMY"):
+            return f"[MUDRA partner-institution criteria (not borrower terms){page}]"
+        for prefix, org in (("NSFDC", "NSFDC"), ("NBCFDC", "NBCFDC"), ("NSTFDC", "NSTFDC")):
+            if sid.startswith(prefix):
+                return f"[{org} official page: {self.source_title}{page}]"
+        return f"[{self.source_title}{page}]"

@@ -97,15 +97,29 @@ Open http://localhost:8000. Local demo logins are `officer.belagavi@sca.gov.in` 
 docker run --rm -v "$PWD:/src" -w /src rural-advisor python -m pytest -q
 ```
 
-203 tests cover the finance rules, scheme eligibility, conversation flow, voice handling, Telegram and WhatsApp parsing, and DPR generation. Tests switch off Bedrock, Polly and S3.
+1,390 tests (including 1,167 scheme-matrix cases) cover the finance rules, source freshness, scheme eligibility, conversation flow, voice handling, Telegram and WhatsApp parsing, and DPR generation. Tests switch off Bedrock, Polly and S3.
 
 ## 📚 Data sources
 
 - NABARD Karnataka Regional Office, Unit Cost Booklet 2026-27
-- Ministry of MSME, PMEGP Revised Guidelines (2023)
-- NSFDC, NBCFDC and NSTFDC terms of finance
+- Ministry of MSME, PMEGP Revised Guidelines dated 07-12-2023 (approved period ended 31-03-2026; flagged as expired)
+- NSFDC, NBCFDC and NSTFDC loan and eligibility pages
 - PIB / Ministry of Finance, PMMY (MUDRA) limits (29 Oct 2024)
 - NSO, All-India Debt & Investment Survey, NSS 77th round
+- RBI Priority Sector Lending Master Directions 2025 (context only)
+
+The flour mill figure comes from a non-government 2020 project report and is labelled as such; retrieval never serves it as official evidence.
+
+### Keeping the terms current
+
+Each source in [`data/manifests/sources_manifest.json`](data/manifests/sources_manifest.json) records its exact official URL, a SHA-256 of the saved copy, an archive.org snapshot, and `watch_phrases`: the exact wording of the figures we use. Each rule file in `data/processed/schemes/` has a `verification` block: source date, `valid_until`, review interval, `last_verified_on` and a log of who verified it and when.
+
+- **Weekly live check** (`SOURCE_CHECK_ENABLED=true`, on by default on AWS): re-downloads every official page and confirms each watched phrase is still there. Run it by hand with `python scripts/check_sources.py` (`--offline` checks the saved copies only, `--archive` refreshes the archive.org snapshots).
+- **Status per scheme** (`app/sources/status.py`): `CURRENT`, `REVIEW_DUE` (not confirmed for 90 days), `EXPIRED` (past `valid_until`; shown with a warning) or `SOURCE_CHANGED` (a watched figure vanished; the scheme's figures are withheld until a person re-verifies them and the maintainer is alerted on Telegram via `SOURCE_ALERT_TELEGRAM_CHAT_ID`).
+- Every bot answer, DPR and the website show the "terms checked on" date; the website's Sources section (`/#sources`) and `GET /api/sources/status` list each scheme's links, archived copies and verification log.
+- `python scripts/scheme_matrix_report.py` runs 141,132 applicant combinations against an independent oracle typed from the official pages and writes [`docs/SCHEME_MATRIX_REPORT.md`](docs/SCHEME_MATRIX_REPORT.md).
+
+**When a page changes:** compare the live page with the saved copy, update the rule file and saved copy, add a `verification_log` entry with your name and date, update the manifest hash and `watch_phrases`, then run `python scripts/check_sources.py` and the tests.
 
 Source lineage is documented in [`docs/`](docs/). Earlier design notes from the original project are kept in [`docs/LEGACY_DESIGN_NOTES.md`](docs/LEGACY_DESIGN_NOTES.md).
 

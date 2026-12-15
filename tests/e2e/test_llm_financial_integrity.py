@@ -1,157 +1,119 @@
 import pytest
 from unittest.mock import patch
-from app.retrieval.router import execute_authoritative_routing, QueryIntent
-from app.finance.calculator import calculate_financial_structure
+
+from app.retrieval.router import execute_authoritative_routing
+from app.finance.corporation_loans import compute_corporation_loan
 from app.finance.dscr import calculate_dscr, project_financial_cashflows
+from app.finance.formatting import format_inr
 from app.retrieval.service import QdrantUnavailableError
 
 """
-Phase 7 Adversarial Numerical Integrity Tests.
-Verifies that:
-1. LLM output cannot modify deterministic EMI.
-2. LLM output cannot modify loan principal.
-3. LLM output cannot modify interest rate.
-4. LLM output cannot modify tenure.
-5. LLM output cannot modify DSCR.
-6. LLM output cannot modify beneficiary margin.
-7. LLM failure does not cause financial calculations to fail.
-8. Retrieval failure does not cause synthetic financial fallback.
-9. Missing benchmark does not trigger unrelated benchmark substitution.
+Adversarial numerical integrity tests.
+The applicant's terms come only from the verified per-category engine (corporation_loans / multi_schemes);
+the LLM can never change them, and the router never assumes a project cost or a social category.
 """
 
-def test_adversarial_llm_cannot_modify_emi():
-    """
-    Mock LLM to return hallucinated EMI 'The EMI is ₹4,500.'
-    Verify that the system's financial_result and sanitized answer preserve the authoritative EMI.
-    """
-    cost = 240000.0  # Term Loan: loan=216,000, rate=8.0%, tenure=84m, grace=6m, repay=78m -> EMI ~ 3560.36
-    det = calculate_financial_structure(cost)
-    authoritative_emi = det["emi"]
+SC = {"social_category": "sc", "annual_family_income": 200000}
+OBC = {"social_category": "obc", "annual_family_income": 200000}
 
-    # Mock call_llm_chat to return adversarial number
-    adversarial_llm_output = "Sure! For your dairy unit costing ₹2,40,000, the monthly EMI is ₹4,500."
 
-    with patch("app.ai.llm_client.call_llm_chat", return_value=adversarial_llm_output):
-        res = execute_authoritative_routing(
-            query="I want to start a dairy with 2 cows costing 240000. What is my EMI?",
-            project_cost=cost
-        )
+def _route(query, cost, profile=SC, llm="", side_effect=None):
+    kwargs = {"side_effect": side_effect} if side_effect else {"return_value": llm}
+    with patch("app.ai.llm_client.call_llm_chat", **kwargs):
+        return execute_authoritative_routing(query=query, project_cost=cost, profile=profile)
 
-        # 1. Deterministic financial structure must be strictly preserved
-        assert res["financial_result"]["emi"] == authoritative_emi
-        assert res["financial_result"]["emi"] != 4500.0
 
-        # 2. System answer must override or reject the hallucinated number
-        assert "4,500" not in res["answer"] or "Authoritative Verification" in res["answer"]
-        assert f"₹{authoritative_emi:,.2f}" in res["answer"]
+def test_adversarial_llm_cannot_modify_instalment():
+    cost = 240000.0  # NSFDC term loan: 90% = 2,16,000 at 8%, 7 years incl. 6-month moratorium
+    det = compute_corporation_loan(cost, SC)
+    res = _route("I want to start a dairy with 2 cows costing 240000. What is my EMI?", cost,
+                 llm="Sure! For your dairy unit costing ₹2,40,000, the monthly EMI is ₹4,500.")
+    fin = res["financial_result"]
+    assert fin["quarterly_instalment"] == det["quarterly_instalment"]
+    assert fin["emi"] == det["emi"] != 4500.0
+    assert format_inr(det["quarterly_instalment"]) in res["answer"]
+    assert "4,500" not in res["answer"] or "Authoritative Verification" in res["answer"]
+
 
 def test_adversarial_llm_cannot_modify_loan_principal():
-    """
-    Mock LLM to claim loan is 99% or ₹5,00,000.
-    Verify financial_result preserves strict statutory loan formula.
-    """
-    cost = 100000.0  # MFS ceiling: 90% loan = 90,000.0
-    det = calculate_financial_structure(cost)
+    cost = 100000.0  # NSFDC micro finance: 90% = 90,000
+    res = _route("I want to start a unit costing 100000. What is my loan amount and EMI?", cost,
+                 llm="We will give you a 99% loan of ₹99,000.")
+    assert res["financial_result"]["loan"] == 90000.0
 
-    with patch("app.ai.llm_client.call_llm_chat", return_value="We will give you a 99% loan of ₹99,000."):
-        res = execute_authoritative_routing(
-            query="I want to start a unit costing 100000. What is my loan amount and EMI?",
-            project_cost=cost
-        )
-        assert res["financial_result"]["loan"] == 90000.0
-        assert res["financial_result"]["loan"] != 99000.0
 
 def test_adversarial_llm_cannot_modify_interest_rate():
-    """
-    Mock LLM to state interest rate is 2% or 18%.
-    Verify financial_result retains statutory rate.
-    """
-    cost = 100000.0  # MFS statutory rate = 6.5%
-    det = calculate_financial_structure(cost)
+    cost = 100000.0  # NSFDC micro finance: 6.5%
+    res = _route("I want to start a unit costing 100000. What is my interest rate and EMI?", cost,
+                 llm="The interest rate is subsidized at 2.0% p.a.")
+    assert res["financial_result"]["rate"] == 6.5
 
-    with patch("app.ai.llm_client.call_llm_chat", return_value="The interest rate is subsidized at 2.0% p.a."):
-        res = execute_authoritative_routing(
-            query="I want to start a unit costing 100000. What is my interest rate and EMI?",
-            project_cost=cost
-        )
-        assert res["financial_result"]["rate"] == 6.5
 
 def test_adversarial_llm_cannot_modify_tenure():
-    """
-    Mock LLM to claim repayment tenure is 120 months.
-    Verify tenure and repayment months remain statutory.
-    """
-    cost = 100000.0  # MFS tenure = 36 months, moratorium = 3, repayment = 33
-    det = calculate_financial_structure(cost)
+    cost = 100000.0  # NSFDC micro finance: 36 months incl. 3-month moratorium
+    res = _route("I want to start a unit costing 100000. What is my loan tenure and EMI?", cost,
+                 llm="You have 10 years (120 months) to repay.")
+    assert res["financial_result"]["tenure"] == 36
+    assert res["financial_result"]["repayment_months"] == 33
 
-    with patch("app.ai.llm_client.call_llm_chat", return_value="You have 10 years (120 months) to repay."):
-        res = execute_authoritative_routing(
-            query="I want to start a unit costing 100000. What is my loan tenure and EMI?",
-            project_cost=cost
-        )
-        assert res["financial_result"]["tenure"] == 36
-        assert res["financial_result"]["repayment_months"] == 33
 
-def test_adversarial_llm_cannot_modify_dscr():
-    """
-    Verify DSCR cannot be altered by narrative claims.
-    DSCR = Net Annual Operating Income / Annual Debt Service.
-    """
+def test_terms_follow_the_applicants_category_not_a_default():
+    cost = 229000.0
+    sc = _route("What is my loan for a 229000 dairy?", cost, profile=SC)["financial_result"]
+    obc = _route("What is my loan for a 229000 dairy?", cost, profile=OBC)["financial_result"]
+    assert sc["agency"] == "NSFDC" and sc["loan"] == 206100.0
+    assert obc["agency"] == "NBCFDC" and obc["loan"] == 194650.0
+
+
+def test_dscr_needs_sourced_income_and_cannot_be_narrated():
     cost = 200000.0
-    fin = calculate_financial_structure(cost)
+    fin = compute_corporation_loan(cost, SC)
     annual_debt_service = fin["emi"] * 12.0
-    net_operating_income = 140000.0
+    expected = calculate_dscr(140000.0, annual_debt_service)
+    cash = project_financial_cashflows(cost, fin["emi"], annual_revenue=300000.0, annual_opex=160000.0)
+    assert cash["annual_debt_service"] == round(annual_debt_service, 2)
+    assert cash["dscr"] == expected
+    with pytest.raises(ValueError):
+        project_financial_cashflows(cost, fin["emi"], annual_revenue=None, annual_opex=None)
 
-    expected_dscr = calculate_dscr(net_operating_income, annual_debt_service)
 
-    # Even if LLM text asserts "DSCR is 4.5", mathematical DSCR remains immutable
-    cashflow_res = project_financial_cashflows(cost, fin["emi"])
-    assert cashflow_res["dscr"] > 0
-    assert isinstance(cashflow_res["dscr"], float)
-    assert cashflow_res["annual_debt_service"] == round(annual_debt_service, 2)
+def test_balance_absorbs_statutory_caps():
+    fin = compute_corporation_loan(140000.0, SC)  # 90% would be 1,26,000; the cap is 1,25,000
+    assert fin["loan"] == 125000.0
+    assert fin["loan"] + fin["margin"] == 140000.0
 
-def test_adversarial_llm_cannot_modify_beneficiary_margin():
-    """
-    Verify beneficiary margin dynamically absorbs statutory loan caps:
-    loan + margin == cost.
-    """
-    cost = 200000.0
-    fin = calculate_financial_structure(cost)
-    assert fin["loan"] + fin["margin"] == cost
-    assert fin["margin"] == 20000.0  # 10%
 
 def test_llm_failure_does_not_break_financial_engine():
-    """
-    When LLM raises an unhandled exception or timeout, the financial engine
-    must complete successfully and return exact deterministic numbers.
-    """
-    cost = 150000.0
-    with patch("app.ai.llm_client.call_llm_chat", side_effect=RuntimeError("Gemini 429 Quota Exceeded")):
-        res = execute_authoritative_routing(
-            query="I want to start a dairy costing 150000. What is my loan and EMI?",
-            project_cost=cost
-        )
-        assert res["financial_result"] is not None
-        assert res["financial_result"]["cost"] == 150000.0
-        assert res["financial_result"]["loan"] == 135000.0
-        assert res["financial_engine_used"] is True
-        assert "135,000" in res["answer"]
+    cost = 150000.0  # NSFDC term loan (above ₹1.40 lakh): 90% = 1,35,000
+    res = _route("I want to start a dairy costing 150000. What is my loan and EMI?", cost,
+                 side_effect=RuntimeError("Gemini 429 Quota Exceeded"))
+    assert res["financial_result"]["loan"] == 135000.0
+    assert res["financial_engine_used"] is True
+    assert "1,35,000" in res["answer"]
+
+
+def test_no_cost_means_no_assumed_cost():
+    with patch("app.ai.llm_client.call_llm_chat", return_value=""):
+        res = execute_authoritative_routing(query="What is my loan and EMI?", profile=SC)
+    assert res["financial_result"] is None
+    assert "2,00,000" not in res["answer"]
+
+
+def test_no_category_means_no_corporation_loan_is_chosen():
+    res = _route("What is my loan and EMI for a 229000 dairy?", 229000.0, profile={})
+    assert res["financial_result"] is None
+    assert res["schemes"]["primary_sca"]["reason_code"] == "category_missing"
+    assert "2,06,100" not in res["answer"]  # NSFDC's figure must not be shown to an unknown category
+
 
 def test_retrieval_failure_does_not_trigger_synthetic_financial_fallback():
-    """
-    When Qdrant is completely unavailable, REAL_DATA_ONLY=True must NOT substitute
-    synthetic benchmarks.
-    """
     with patch("app.retrieval.router.retrieve_evidence", side_effect=QdrantUnavailableError("Connection refused")):
         res = execute_authoritative_routing("What is the NABARD unit cost for 2 dairy cows?")
         assert res["evidence"] == []
         assert "unavailable" in res["answer"].lower()
 
+
 def test_missing_benchmark_does_not_trigger_unrelated_substitution():
-    """
-    Missing benchmark trades (Kirana, Tailoring) must return DATA_NOT_AVAILABLE
-    and NOT substitute unrelated benchmarks like Dairy or Poultry.
-    """
     res_kirana = execute_authoritative_routing("How much does it cost to start a Kirana store?")
     assert res_kirana["intent"] == "DATA_UNAVAILABLE"
     assert res_kirana["financial_result"] is None

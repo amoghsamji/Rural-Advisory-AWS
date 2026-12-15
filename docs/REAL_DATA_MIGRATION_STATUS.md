@@ -24,7 +24,7 @@ This document tracks the verified real-data migration status for pilot enterpris
 
 | Scheme / Source | Document Name | Status | Key Extracted Parameters |
 |---|---|---|---|
-| **PMEGP** | Ministry of MSME Revised Guidelines 2022-23 (`PMEGP_REVISED_GUIDELINES_2023`) | `VERIFIED_OFFICIAL` | Max Project Cost: ₹50L (Mfg) / ₹20L (Service); Margin Money Subsidy: 35% Rural Special, 25% Rural General; Own Contribution: 5% Special, 10% General; Age ≥ 18; Education ≥ VIII pass; Udyam mandatory. |
+| **PMEGP** | Ministry of MSME PMEGP Revised Guidelines dated 07-12-2023 (`PMEGP_REVISED_GUIDELINES_2023`) | `VERIFIED_OFFICIAL` | Max Project Cost: ₹50L (Mfg) / ₹20L (Service); Margin Money Subsidy: 35% Rural Special, 25% Rural General; Own Contribution: 5% Special, 10% General; Age ≥ 18; Education ≥ VIII pass; Udyam mandatory. |
 | **PMMY / MUDRA** | MUDRA Partner Institution Eligibility (`PMMY_PARTNER_ELIGIBILITY`) | `NEEDS_SOURCE_VERIFICATION` | Document specifies partner lending institution refinance terms (Max refinance ₹20L, max 36 months). End-borrower product tiers (Shishu, Kishore, Tarun) and interest rate caps are **not present** in this source and remain unverified. |
 | **AIDIS / NSO** | NSS Report No. 588, 77th Round (`AIDIS_NSS_77_REPORT_588`) | `VERIFIED_OFFICIAL` | Aggregate Karnataka Rural Debt Statistics: Incidence of Indebtedness 48.1%; 67.2% Institutional vs. 32.5% Non-Institutional; 58% of informal debt carries >20% p.a. interest. |
 | **RBI PSL Master Directions** | RBI Priority Sector Lending Directions 2025 (`RBI_PSL_MASTER_DIRECTIONS_2025`) | `VERIFIED_OFFICIAL` | Bank lending compliance framework: 7.5% ANBC target for Micro-enterprises; Allied agricultural activities qualify under Agriculture PSL without limit. |

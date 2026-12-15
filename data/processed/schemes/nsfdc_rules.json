@@ -3,6 +3,37 @@
   "issuing_authority": "National Scheduled Castes Finance and Development Corporation (NSFDC)",
   "source_id": "NSFDC_SCHEME_PAGE_2026",
   "channel": "State Channelising Agencies / Channelising Agencies; online via PM SURAJ portal",
+  "verification": {
+    "source_ids": [
+      "NSFDC_ELIGIBILITY_PAGE_2026",
+      "NSFDC_FAQ_PAGE_2026",
+      "NSFDC_SCHEME_PAGE_2026"
+    ],
+    "source_dated": "2026-09-23",
+    "source_dated_note": "'Last updated 23.09.2026' on the NSFDC site",
+    "saved_copy_retrieved_on": "2026-09-26",
+    "valid_until": null,
+    "validity_note": "Ongoing scheme; the source states no end date.",
+    "review_every_days": 90,
+    "last_verified_on": "2026-12-15",
+    "verification_log": [
+      {
+        "date": "2026-11-30",
+        "by": "amoghsamji (maintainer; git commit 17e487d)",
+        "what": "Rules extracted from the saved official copies and committed."
+      },
+      {
+        "date": "2026-12-15",
+        "by": "Claude Code (AI assistant), at the maintainer's request",
+        "what": "Every rule value re-read against the saved official copy: all match."
+      },
+      {
+        "date": "2026-12-15",
+        "by": "scripts/check_sources.py (automated)",
+        "what": "Live official pages re-downloaded: every watched figure is still on the page."
+      }
+    ]
+  },
   "rules": [
     {
       "rule_id": "NSFDC_ELIGIBLE_CATEGORY",

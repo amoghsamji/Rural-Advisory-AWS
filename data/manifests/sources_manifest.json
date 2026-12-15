@@ -1,7 +1,7 @@
 {
-  "manifest_version": "1.1.0",
+  "manifest_version": "1.2.0",
   "generated_at": "2026-09-25T16:17:00+05:30",
-  "description": "Cryptographically verified registry of physical source documents in data/raw/",
+  "description": "Registry of the official source documents behind every rule, with exact links, archived copies, the saved copy's SHA-256, and the phrases the weekly source check looks for on the live page.",
   "sources": [
     {
       "source_id": "NABARD_KA_UC_BOOKLET_2026_27",
@@ -14,7 +14,11 @@
       "local_path": "data/raw/nabard/NABARD Karnataka UC Booklet 26_27.pdf",
       "pages": 80,
       "verification_status": "VERIFIED_OFFICIAL",
-      "retrieved_at": "2026-09-25T15:27:00+05:30"
+      "retrieved_at": "2026-09-25T15:27:00+05:30",
+      "url_type": "ORGANISATION_HOME_PAGE",
+      "url_note": "Exact download link on nabard.org not located (searched 2026-12-15). The saved copy's content was checked page by page.",
+      "live_check": false,
+      "archive_url": null
     },
     {
       "source_id": "PMEGP_REVISED_GUIDELINES_2023",
@@ -22,12 +26,26 @@
       "organization": "Ministry of MSME, Government of India",
       "title": "Approval for modifications in PMEGP guidelines making Udyam Registration mandatory for PMEGP units",
       "publication_date": "2023-12-07",
-      "source_url": "https://www.kviconline.gov.in",
+      "source_url": "https://pmegp.msme.gov.in/Documents/UserManual/Revisedguidelines07.12.2023.pdf",
       "sha256": "90e9d90f6c61ee8c81dc6125a24cc3389e391987cd404c0d81f085a96e9d21fb",
       "local_path": "data/raw/schemes/PMEGP Revised Guidelines 22-23.pdf",
       "pages": 29,
       "verification_status": "VERIFIED_OFFICIAL",
-      "retrieved_at": "2026-09-25T15:29:00+05:30"
+      "retrieved_at": "2026-09-25T15:29:00+05:30",
+      "url_type": "EXACT_DOCUMENT",
+      "live_check": true,
+      "watch_phrases": [
+        "under Manufacturing sector is Rs. 50 lakhs",
+        "under Business/Service sector is Rs. 20 lakhs",
+        "There will be no income ceiling for assistance for setting up projects under PMEGP",
+        "Any individual, above 18 years of age",
+        "sanction 90% of the project cost in case of General Category of beneficiary and 95% in case of Special Category",
+        "Repayment schedule may range between 3 to 7 years",
+        "Only one person from one family is eligible"
+      ],
+      "archive_url": "https://web.archive.org/web/20261215080110/https://pmegp.msme.gov.in/Documents/UserManual/Revisedguidelines07.12.2023.pdf",
+      "notes": "Saved copy is byte-identical to the MSME copy (checked 2026-12-15). Guidelines cover the 15th Finance Commission cycle, 2021-22 to 2025-26.",
+      "archive_checked_on": "2026-12-15"
     },
     {
       "source_id": "AIDIS_NSS_77_REPORT_588",
@@ -40,7 +58,11 @@
       "local_path": "data/raw/aidis/All India Debt and Investment Survey - 2019.pdf",
       "pages": 1919,
       "verification_status": "VERIFIED_OFFICIAL",
-      "retrieved_at": "2026-09-25T15:43:00+05:30"
+      "retrieved_at": "2026-09-25T15:43:00+05:30",
+      "url_type": "ORGANISATION_HOME_PAGE",
+      "url_note": "Exact link to the full Report 588 not located (searched 2026-12-15). MoSPI's press note for the report: https://www.mospi.gov.in/sites/default/files/press_release/press_note-AIDIS-240821.pdf",
+      "live_check": false,
+      "archive_url": null
     },
     {
       "source_id": "RBI_PSL_MASTER_DIRECTIONS_2025",
@@ -48,12 +70,16 @@
       "organization": "Reserve Bank of India (FIDD)",
       "title": "Master Directions - Reserve Bank of India (Priority Sector Lending – Targets and Classification) Directions, 2025",
       "publication_date": "2025-01-01",
-      "source_url": "https://www.rbi.org.in",
+      "source_url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12799",
       "sha256": "504ee809b4ca9d0a123d5316afe8c1ee1fdeafe8d5779ec2734f0b6617b39689",
       "local_path": "data/raw/rbi/Master Directions - Reserve Bank of India (Priority Sector Lending – Targets.pdf",
       "pages": 53,
       "verification_status": "VERIFIED_OFFICIAL",
-      "retrieved_at": "2026-09-25T16:04:00+05:30"
+      "retrieved_at": "2026-09-25T16:04:00+05:30",
+      "url_type": "EXACT_DOCUMENT",
+      "live_check": false,
+      "archive_url": "https://web.archive.org/web/20261215080143/https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12799",
+      "archive_checked_on": "2026-12-15"
     },
     {
       "source_id": "PMMY_PARTNER_ELIGIBILITY",
@@ -66,20 +92,29 @@
       "local_path": "data/raw/schemes/PMMY Eligibility.pdf",
       "pages": 9,
       "verification_status": "NEEDS_SOURCE_VERIFICATION",
-      "retrieved_at": "2026-09-25T15:32:00+05:30"
+      "retrieved_at": "2026-09-25T15:32:00+05:30",
+      "url_type": "ORGANISATION_HOME_PAGE",
+      "url_note": "Official copy not located on mudra.org.in (searched 2026-12-15). Not used for any figure shown to applicants.",
+      "live_check": false,
+      "archive_url": null
     },
     {
       "source_id": "SAMADHAN_FLOUR_MILL_PROJECT_PROFILE",
       "filename": "Flour_Mill_(_Samadhan_Projects_).pdf",
-      "organization": "Project SAMADHAN / Multi Disciplinary Training Centre (MDTC)",
+      "organization": "Udyami / Project SAMADHAN (project-report service, not a government body)",
       "title": "Project Report of Flour Mill (Atta, Maida, Sooji, Chokar)",
       "publication_date": "2020-01-04",
       "source_url": "https://www.udyami.org.in",
       "sha256": "65732dcb7dcc9bfda0dde019c15df3f92e4ecc738bef6733384a3c127281dbe9",
       "local_path": "data/raw/msme/Flour_Mill_(_Samadhan_Projects_).pdf",
       "pages": 10,
-      "verification_status": "VERIFIED_OFFICIAL",
-      "retrieved_at": "2026-09-25T16:36:00+05:30"
+      "verification_status": "NON_GOVERNMENT_REFERENCE",
+      "retrieved_at": "2026-09-25T16:36:00+05:30",
+      "url_type": "ORGANISATION_HOME_PAGE",
+      "url_note": "No official government copy exists: this is a project-report service's model profile.",
+      "live_check": false,
+      "archive_url": null,
+      "notes": "Model pre-feasibility profile (2020). Its own disclaimer says it is advisory and drawn from internet, expert and supplier sources. Shown only as a historical non-government reference, never as an official unit cost."
     },
     {
       "source_id": "NSFDC_SCHEME_PAGE_2026",
@@ -92,7 +127,22 @@
       "local_path": "data/raw/schemes/nsfdc/nsfdc_scheme_2026-09-26.html",
       "verification_status": "VERIFIED_OFFICIAL",
       "retrieved_at": "2026-09-26T13:45:00+05:30",
-      "notes": "Website page; 'last updated 23.09.2026' in footer"
+      "notes": "Website page; 'last updated 23.09.2026' in footer",
+      "url_type": "EXACT_DOCUMENT",
+      "live_check": true,
+      "watch_phrases": [
+        "Micro Credit Finance for units costing up to ₹ 1.40 lakh",
+        "up to 90% of the Project Cost with a maximum amount of up to ₹ 1.25 lakh per unit",
+        "which in turn shall charge 6.5% from the Beneficiaries",
+        "within a maximum period of three years from the date of disbursement, including a 3-month moratorium period",
+        "Term Loans for units costing more than ₹ 1.40 lakh and up to ₹ 50.00 lakh",
+        "above ₹ 1.25 lakh and up to ₹ 45 lakh per unit",
+        "which in turn shall charge 8% from the beneficiaries",
+        "within seven years, including a 6-month moratorium"
+      ],
+      "archive_url": "https://web.archive.org/web/20260809014206/http://nsfdc.nic.in/scheme",
+      "archive_checked_on": "2026-12-15",
+      "archive_note": "archive.org could not capture this page on 2026-12-15; the link is its most recent capture (August 2026), older than the saved copy of 26-09-2026."
     },
     {
       "source_id": "NSFDC_ELIGIBILITY_PAGE_2026",
@@ -104,7 +154,16 @@
       "sha256": "43e80378dfdc28d1cb6ab09c795bdda50f37f53f500e595aeaf4e635e00b62ff",
       "local_path": "data/raw/schemes/nsfdc/nsfdc_eligibility-requirements_2026-09-26.html",
       "verification_status": "VERIFIED_OFFICIAL",
-      "retrieved_at": "2026-09-26T13:45:00+05:30"
+      "retrieved_at": "2026-09-26T13:45:00+05:30",
+      "url_type": "EXACT_DOCUMENT",
+      "live_check": true,
+      "watch_phrases": [
+        "must belong to the Scheduled Caste (SC) community",
+        "must not exceed ₹ 5.00 lakh (applicable to both rural and urban areas, effective from January 7, 2026)"
+      ],
+      "archive_url": "https://web.archive.org/web/20260809015721/https://nsfdc.nic.in/eligibility-requirements",
+      "archive_checked_on": "2026-12-15",
+      "archive_note": "archive.org could not capture this page on 2026-12-15; the link is its most recent capture (August 2026), older than the saved copy of 26-09-2026."
     },
     {
       "source_id": "NSFDC_FAQ_PAGE_2026",
@@ -116,7 +175,15 @@
       "sha256": "b2825134902f2ecd763a0d36ffd4b36fe15546c5a1283f1079e8bf704f047037",
       "local_path": "data/raw/schemes/nsfdc/nsfdc_faqs_2026-09-26.html",
       "verification_status": "VERIFIED_OFFICIAL",
-      "retrieved_at": "2026-09-26T13:45:00+05:30"
+      "retrieved_at": "2026-09-26T13:45:00+05:30",
+      "url_type": "EXACT_DOCUMENT",
+      "live_check": true,
+      "watch_phrases": [
+        "A target of 40% of the total funds under the Term Loan and Micro Finance Schemes"
+      ],
+      "archive_url": "https://web.archive.org/web/20260809014005/http://nsfdc.nic.in/faqs",
+      "archive_checked_on": "2026-12-15",
+      "archive_note": "archive.org could not capture this page on 2026-12-15; the link is its most recent capture (August 2026), older than the saved copy of 26-09-2026."
     },
     {
       "source_id": "NBCFDC_PATTERN_OF_FINANCE_2025",
@@ -128,7 +195,17 @@
       "sha256": "2b9de52b088235dd103daa121dea63744ed4c80c8e28509c002ad3d631f102bb",
       "local_path": "data/raw/schemes/nbcfdc/nbcfdc_loans-pattern-of-finance_2026-09-26.html",
       "verification_status": "VERIFIED_OFFICIAL",
-      "retrieved_at": "2026-09-26T13:45:00+05:30"
+      "retrieved_at": "2026-09-26T13:45:00+05:30",
+      "url_type": "EXACT_DOCUMENT",
+      "live_check": true,
+      "watch_phrases": [
+        "PATTERN OF FINANCE (w.e.f. 01.04.2025)",
+        "Rs.25.00 Lakh 85% 15% Upto Rs. 1.25 lakh 4 Year 4% 7% Rs.1.25 Lakh to Rs. 25.00 lakh 7 Year 5% 8%",
+        "Moratorium period is 1 Quarter under all Loan Schemes",
+        "timely payment rebate on annual basis @1%"
+      ],
+      "archive_url": "https://web.archive.org/web/20261215080448/https://nbcfdc.gov.in/nbcfdc/web/en/loans-pattern-of-finance",
+      "archive_checked_on": "2026-12-15"
     },
     {
       "source_id": "NBCFDC_INDIVIDUAL_LOAN_PAGE",
@@ -140,7 +217,16 @@
       "sha256": "582b9f327b6b8fd7c2f1af453235dbd8f32211f1b3ab36c244cb66e767ad8650",
       "local_path": "data/raw/schemes/nbcfdc/nbcfdc_individual-loan-scheme_2026-09-26.html",
       "verification_status": "VERIFIED_OFFICIAL",
-      "retrieved_at": "2026-09-26T13:45:00+05:30"
+      "retrieved_at": "2026-09-26T13:45:00+05:30",
+      "url_type": "EXACT_DOCUMENT",
+      "live_check": true,
+      "watch_phrases": [
+        "Members of Backward Classes, as notified by Central Government/State Governments",
+        "Applicant's annual family income should be upto Rs. 5.00 Lakh",
+        "Maximum loan limit : Rs. 25.00 Lakh (per beneficiary)"
+      ],
+      "archive_url": "https://web.archive.org/web/20261215080025/https://nbcfdc.gov.in/nbcfdc/web/en/individual-loan-scheme",
+      "archive_checked_on": "2026-12-15"
     },
     {
       "source_id": "NBCFDC_GROUP_LOAN_PAGE",
@@ -152,7 +238,14 @@
       "sha256": "1f9bc1ba4f4bae8f3a331be0007d70387c39cc50b58f9a371df8a56be15f341f",
       "local_path": "data/raw/schemes/nbcfdc/nbcfdc_group-loan-scheme_2026-09-26.html",
       "verification_status": "VERIFIED_OFFICIAL",
-      "retrieved_at": "2026-09-26T13:45:00+05:30"
+      "retrieved_at": "2026-09-26T13:45:00+05:30",
+      "url_type": "EXACT_DOCUMENT",
+      "live_check": true,
+      "watch_phrases": [
+        "Maximum loan limit per beneficiary Rs. 1.25 Lakh"
+      ],
+      "archive_url": "https://web.archive.org/web/20261215080531/https://nbcfdc.gov.in/nbcfdc/web/en/group-loan-scheme",
+      "archive_checked_on": "2026-12-15"
     },
     {
       "source_id": "NBCFDC_FAQ_2024",
@@ -164,7 +257,11 @@
       "sha256": "40fbe0de83ce82f199160f7e676f45d8256f2438c0a2de3e4c9014d3eb2736ea",
       "local_path": "data/raw/schemes/nbcfdc/FAQ-NBCFDC-2024-11.pdf",
       "verification_status": "VERIFIED_OFFICIAL",
-      "retrieved_at": "2026-09-26T13:45:00+05:30"
+      "retrieved_at": "2026-09-26T13:45:00+05:30",
+      "url_type": "EXACT_DOCUMENT",
+      "live_check": true,
+      "archive_url": "https://web.archive.org/web/20261215080612/https://nbcfdc.gov.in/nbcfdc/web/sites/default/files/2024-11/FAQ-NBCFDC.pdf",
+      "archive_checked_on": "2026-12-15"
     },
     {
       "source_id": "NSTFDC_TERM_LOAN_PAGE",
@@ -177,7 +274,20 @@
       "local_path": "data/raw/schemes/nstfdc/nstfdc_frm_term_loan_2026-09-26.html",
       "verification_status": "VERIFIED_OFFICIAL",
       "retrieved_at": "2026-09-26T13:45:00+05:30",
-      "notes": "Page is undated"
+      "notes": "Page is undated",
+      "url_type": "EXACT_DOCUMENT",
+      "live_check": true,
+      "watch_phrases": [
+        "Viable Projects/Units costing up to ₹50.00 lakhs",
+        "Upto 90% of unit cost is provided by NSTFDC as term loan",
+        "Above ₹ 1.00 lakh and upto ₹ 2.50 lakh 2%",
+        "Above ₹ 2.50 lakh and upto ₹ 5.00 lakh 3%",
+        "Above ₹ 5.00 lakh 5%",
+        "Term Loan up to ₹ 5.00 lakh 3% 6% Upto ₹10.00 lakh 5% 8% Above ₹10.00 lakh 7% 10%",
+        "within a maximum period of 5 years including moratorium period"
+      ],
+      "archive_url": "https://web.archive.org/web/20261215080709/https://nstfdc.tribal.gov.in/(S(shlgqra2jzr3t1y0mvoveizm))/frm_term_loan.aspx",
+      "archive_checked_on": "2026-12-15"
     },
     {
       "source_id": "NSTFDC_AMSY_PAGE",
@@ -190,7 +300,15 @@
       "local_path": "data/raw/schemes/nstfdc/nstfdc_frm_amsy_2026-09-26.html",
       "verification_status": "VERIFIED_OFFICIAL",
       "retrieved_at": "2026-09-26T13:45:00+05:30",
-      "notes": "Page is undated"
+      "notes": "Page is undated",
+      "url_type": "EXACT_DOCUMENT",
+      "live_check": true,
+      "watch_phrases": [
+        "Loan upto ₹2.00 lakh per unit",
+        "Term Loan up to ₹ 1.00 lakh 2% 4%"
+      ],
+      "archive_url": "https://web.archive.org/web/20261215080754/https://nstfdc.tribal.gov.in/(S(oob5x11oz03l3waa454iwz13))/frm_amsy.aspx",
+      "archive_checked_on": "2026-12-15"
     },
     {
       "source_id": "NSTFDC_ELIGIBILITY_PAGE",
@@ -203,7 +321,15 @@
       "local_path": "data/raw/schemes/nstfdc/nstfdc_frm_eligibility_2026-09-26.html",
       "verification_status": "CONFLICTING_OFFICIAL",
       "retrieved_at": "2026-09-26T13:45:00+05:30",
-      "notes": "Income limit Rs 3,00,000 conflicts with frm_individuals.aspx"
+      "notes": "Income limit Rs 3,00,000 conflicts with frm_individuals.aspx",
+      "url_type": "EXACT_DOCUMENT",
+      "live_check": true,
+      "watch_phrases": [
+        "should belong to the Scheduled Tribes community",
+        "should not exceed Rs.3,00,000/- p.a. for both rural and urban areas"
+      ],
+      "archive_url": "https://web.archive.org/web/20261215080839/https://nstfdc.tribal.gov.in/(S(j3ggrwlmekgcvuwelvta0gtw))/frm_eligibility.aspx",
+      "archive_checked_on": "2026-12-15"
     },
     {
       "source_id": "NSTFDC_INDIVIDUALS_PAGE",
@@ -216,7 +342,14 @@
       "local_path": "data/raw/schemes/nstfdc/nstfdc_frm_individuals_2026-09-26.html",
       "verification_status": "CONFLICTING_OFFICIAL",
       "retrieved_at": "2026-09-26T13:45:00+05:30",
-      "notes": "Income limit Rs 98,000 rural / Rs 1,20,000 urban conflicts with frm_eligibility.aspx"
+      "notes": "Income limit Rs 98,000 rural / Rs 1,20,000 urban conflicts with frm_eligibility.aspx",
+      "url_type": "EXACT_DOCUMENT",
+      "live_check": true,
+      "watch_phrases": [
+        "Rs 98,000/ p.a. for rural areas and Rs 1,20,000/- p.a. for urban areas"
+      ],
+      "archive_url": "https://web.archive.org/web/20261215080916/https://nstfdc.tribal.gov.in/(S(lev5scyyjtzqznjyb23gmnlq))/frm_individuals.aspx",
+      "archive_checked_on": "2026-12-15"
     },
     {
       "source_id": "PIB_PMMY_LIMIT_20_LAKH_2024",
@@ -228,7 +361,19 @@
       "sha256": "c6b69f099b0ede596df875721fdbb5540bd449cf6344fcd751ff981f66ad0b7d",
       "local_path": "data/raw/schemes/mudra/PIB PMMY Loan Limit Raised to 20 Lakh 29-10-2024.pdf",
       "verification_status": "VERIFIED_OFFICIAL",
-      "retrieved_at": "2026-09-26T13:45:00+05:30"
+      "retrieved_at": "2026-09-26T13:45:00+05:30",
+      "url_type": "EXACT_DOCUMENT",
+      "live_check": true,
+      "watch_phrases": [
+        "Shishu: covering loans upto Rs. 50,000/-",
+        "Kishore: covering loans above Rs. 50,000/- and up to Rs. 5 lakhs",
+        "Tarun: covering loans above Rs. 5 lakh and up to Rs. 10 lakhs",
+        "Tarun Plus: Rs. 10 lakh and up to Rs. 20 lakhs",
+        "collateral free loans up to Rs. 20 Lakh"
+      ],
+      "archive_url": "https://web.archive.org/web/20261211205426/https://static.pib.gov.in/WriteReadData/specificdocs/documents/2024/oct/doc20241029426401.pdf",
+      "archive_checked_on": "2026-12-15"
     }
-  ]
+  ],
+  "last_reviewed_on": "2026-12-15"
 }

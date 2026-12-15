@@ -75,7 +75,7 @@ def analyze_benchmark_deviation(
     if benchmark.get("cost_nature") == "HISTORICAL_BENCHMARK_2020":
         cost_note = (
             f"Note: Reference cost of ₹{reference_cost:,.2f} is a historical 2020 pre-feasibility benchmark "
-            f"(Source: Project SAMADHAN, p. {benchmark.get('source_page', 5)}). "
+            f"(Source: non-government model project report, Udyami / Project SAMADHAN, p. {benchmark.get('source_page', 5)}). "
             f"Current market prices may justify higher outlay."
         )
 

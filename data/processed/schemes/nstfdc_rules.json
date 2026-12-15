@@ -3,6 +3,38 @@
   "issuing_authority": "National Scheduled Tribes Finance and Development Corporation (NSTFDC)",
   "source_id": "NSTFDC_TERM_LOAN_PAGE",
   "channel": "State Channelising Agencies, public sector banks and regional rural banks",
+  "verification": {
+    "source_ids": [
+      "NSTFDC_AMSY_PAGE",
+      "NSTFDC_ELIGIBILITY_PAGE",
+      "NSTFDC_INDIVIDUALS_PAGE",
+      "NSTFDC_TERM_LOAN_PAGE"
+    ],
+    "source_dated": null,
+    "source_dated_note": "The NSTFDC pages carry no date",
+    "saved_copy_retrieved_on": "2026-09-26",
+    "valid_until": null,
+    "validity_note": "Ongoing scheme; the source states no end date. Its two pages give conflicting income limits.",
+    "review_every_days": 90,
+    "last_verified_on": "2026-12-15",
+    "verification_log": [
+      {
+        "date": "2026-11-30",
+        "by": "amoghsamji (maintainer; git commit 17e487d)",
+        "what": "Rules extracted from the saved official copies and committed."
+      },
+      {
+        "date": "2026-12-15",
+        "by": "Claude Code (AI assistant), at the maintainer's request",
+        "what": "Every rule value re-read against the saved official copy: all match."
+      },
+      {
+        "date": "2026-12-15",
+        "by": "scripts/check_sources.py (automated)",
+        "what": "Live official pages re-downloaded: every watched figure is still on the page."
+      }
+    ]
+  },
   "rules": [
     {
       "rule_id": "NSTFDC_ELIGIBLE_CATEGORY",

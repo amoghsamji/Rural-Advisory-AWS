@@ -352,6 +352,38 @@
     .fill { transition: none; }
     .chat .pop, .typing i { animation: none; }
   }
+
+  /* ---------- sources & freshness ---------- */
+  .stat-note { font-size: 13px; color: var(--clay); margin: 10px 0 0; line-height: 1.45; }
+  .rates-src { font-size: 12.5px; color: var(--soft); margin: 16px 0 0; }
+  .opt-status { font-size: 12.5px; color: var(--muted); margin: 12px 0 0; }
+  .opt-status.warn, .scheme-warn { color: var(--clay); }
+  .scheme-warn { font-size: 13px; margin: 12px 0 0; line-height: 1.45; }
+  .src-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 36px; }
+  .src-steps div { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; font-size: 14.5px; color: var(--muted); }
+  .src-steps b { display: block; color: var(--ink); font-size: 15.5px; margin-bottom: 4px; }
+  .src-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 28px; }
+  .src-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); }
+  .src-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+  .src-head h3 { font-size: 20px; }
+  .src-card .pill { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+  .src-card .pill.ok { background: var(--leaf-soft); color: var(--forest-2); }
+  .src-card .pill.wait { background: #FDF1D6; color: #8A5A00; }
+  .src-card .pill.bad { background: var(--clay-soft); color: var(--clay); }
+  .src-kv { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 16px; margin-top: 14px; }
+  .src-kv span { display: block; font-size: 12px; color: var(--soft); }
+  .src-kv b { font-size: 14px; font-weight: 600; }
+  .src-note { font-size: 13px; color: var(--clay); margin: 12px 0 0; line-height: 1.45; }
+  .src-links { margin: 14px 0 0; padding-left: 18px; font-size: 13.5px; }
+  .src-links li { margin: 4px 0; }
+  .src-links a { color: var(--leaf); }
+  .src-links small { color: var(--soft); }
+  .src-card details { margin-top: 12px; font-size: 13px; }
+  .src-card summary { cursor: pointer; color: var(--forest-2); font-weight: 600; }
+  .src-log { padding-left: 18px; margin: 8px 0 0; color: var(--muted); }
+  .src-log span { font-variant-numeric: tabular-nums; color: var(--ink); }
+  .src-foot { margin-top: 20px; font-size: 13.5px; color: var(--muted); }
+  @media (max-width: 760px) { .src-steps, .src-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -368,6 +400,7 @@
       <a href="#how">How it works</a>
       <a href="#example">Example</a>
       <a href="#schemes">Schemes</a>
+      <a href="#sources">Sources</a>
       <a href="#officers">Officers</a>
       <a href="/login">Officer login</a>
       <a class="btn btn-primary {{CTA_CLASS}}" href="{{TELEGRAM_LINK}}" target="_blank" rel="noopener">Try the bot</a>
@@ -422,13 +455,13 @@
               <small>🎤 voice note</small>
             </div>
             <div class="m b indic" data-step lang="kn">ನಿಮ್ಮ ಜಿಲ್ಲೆ ಯಾವುದು? ಯೋಜನೆಯ ಒಟ್ಟು ವೆಚ್ಚ ಎಷ್ಟು?</div>
-            <div class="m u indic" data-step lang="kn">ಬೆಳಗಾವಿ. 2.29 ಲಕ್ಷ, ಎರಡು ಹಸುಗಳ ಡೈರಿ</div>
+            <div class="m u indic" data-step lang="kn">ಬೆಳಗಾವಿ. {{EX_COST_LAKH}} ಲಕ್ಷ, ಎರಡು ಹಸುಗಳ ಡೈರಿ</div>
             <div class="m b plan" data-step>
               <div class="t">✓ Matches NABARD unit cost</div>
-              <div class="row"><span>SCA term loan</span><b>₹2,06,100</b></div>
-              <div class="row"><span>Rate · moratorium</span><b>8% · 6 mo</b></div>
-              <div class="row"><span>Monthly EMI</span><b>₹3,397</b></div>
-              <div class="row hl"><span>PMEGP subsidy (35%)</span><b>₹80,150</b></div>
+              <div class="row"><span>NBCFDC loan</span><b>{{EX_CORP_LOAN}}</b></div>
+              <div class="row"><span>Rate · moratorium</span><b>{{EX_CORP_RATE}} · {{EX_CORP_MORAT}}</b></div>
+              <div class="row"><span>Quarterly instalment</span><b>{{EX_CORP_INSTALMENT}}</b></div>
+              <div class="row hl"><span>PMEGP subsidy ({{EX_PMEGP_PCT}})*</span><b>{{EX_PMEGP_SUBSIDY}}</b></div>
             </div>
             <div class="m b pdf" data-step>
               <div class="doc">PDF</div>
@@ -530,9 +563,10 @@
         <cite>NSO AIDIS, NSS 77th round (Report 588)</cite>
       </div>
       <div class="stat reveal">
-        <div class="num">35<small>%</small></div>
-        <p>capital subsidy available under PMEGP for rural special-category applicants, but only with a proper project report.</p>
-        <cite>MoMSME PMEGP Revised Guidelines, 2023</cite>
+        <div class="num">{{PMEGP_TOP_SUBSIDY}}<small>%</small></div>
+        <p>capital subsidy under PMEGP for rural special-category applicants, but only with a proper project report.</p>
+        <cite>MoMSME PMEGP Revised Guidelines dated 07-12-2023, para 3.2</cite>
+        <p class="stat-note">{{PMEGP_NOTE}}</p>
       </div>
     </div>
 
@@ -540,14 +574,15 @@
       <h3>The difference a proper DPR makes: <em>money-lender rates vs concessional credit.</em></h3>
       <div class="ratebar">
         <div>
-          <div class="lbl"><span>Informal money-lender</span><b>36–60% a year</b></div>
+          <div class="lbl"><span>Informal loans in rural Karnataka</span><b>{{AIDIS_INFORMAL_20_PLUS}}% of this debt costs 20% a year or more</b></div>
           <div class="track"><div class="fill bad"></div></div>
         </div>
         <div>
-          <div class="lbl"><span>SCA concessional loan</span><b>6.5–8% a year</b></div>
+          <div class="lbl"><span>National corporation loans (NSFDC · NBCFDC · NSTFDC)</span><b>{{CORP_RATE_RANGE}}% a year</b></div>
           <div class="track"><div class="fill good"></div></div>
         </div>
       </div>
+      <p class="rates-src">Informal debt: NSO All India Debt &amp; Investment Survey 2019 (Report 588), Statement 10, page 97. Corporation rates: lowest and highest slab across the three corporations' official loan pages; the rate for an applicant depends on the scheme and loan size.</p>
     </div>
   </div>
 </section>
@@ -615,62 +650,54 @@
 
     <div class="example-grid">
       <div class="profile reveal">
-        <p class="said indic" lang="kn">“ಬೆಳಗಾವಿಯಲ್ಲಿ ಎರಡು ಹಸುಗಳ ಡೈರಿ ಶುರು ಮಾಡಬೇಕು, ಖರ್ಚು 2.29 ಲಕ್ಷ.”</p>
-        <p class="said-en">"I want to start a two-cow dairy in Belagavi. It will cost 2.29 lakh."</p>
+        <p class="said indic" lang="kn">“ಬೆಳಗಾವಿಯಲ್ಲಿ ಎರಡು ಹಸುಗಳ ಡೈರಿ ಶುರು ಮಾಡಬೇಕು, ಖರ್ಚು {{EX_COST_LAKH}} ಲಕ್ಷ.”</p>
+        <p class="said-en">"I want to start a two-cow dairy in Belagavi. It will cost {{EX_COST_LAKH}} lakh."</p>
         <div class="facts">
           <div><span>Business</span><b>2-cow dairy (HF)</b></div>
           <div><span>District</span><b>Belagavi, Karnataka</b></div>
-          <div><span>Project cost</span><b>₹2,29,000</b></div>
+          <div><span>Project cost</span><b>{{EX_COST}}</b></div>
           <div><span>Applicant</span><b>Woman, 32, OBC, rural</b></div>
+          <div><span>Family income</span><b>₹1,80,000 a year</b></div>
         </div>
         <div class="bench">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
-          <div><b>Benchmark check passed.</b> Matches the NABARD Karnataka Unit Cost Booklet 2026-27 figure for 2 crossbred cows: ₹2,29,000 (₹2,02,500 capital + ₹26,500 working capital).</div>
+          <div><b>Benchmark check passed.</b> Matches the NABARD Karnataka Unit Cost Booklet 2026-27 figure for 2 crossbred HF cows (page {{EX_BENCH_PAGE}}): {{EX_BENCH_CAPITAL}} for the animals and shed plus {{EX_BENCH_RUNNING}} of first-batch running costs, which the booklet rounds to {{EX_COST}}.</div>
         </div>
       </div>
 
       <div class="options">
         <div class="opt reveal">
-          <div class="opt-head"><h3>SCA Term Loan Scheme</h3><span class="tag">State Channelizing Agency</span></div>
-          <p class="opt-sub">Concessional loan through the state agency. 90% loan, 10% own contribution.</p>
+          <div class="opt-head"><h3>{{EX_CORP_NAME}}</h3><span class="tag clay">National corporation · via state agency</span></div>
+          <p class="opt-sub">The corporation for backward-class applicants with family income up to {{EX_CORP_INCOME_LIMIT}}. {{EX_CORP_LOAN_PCT}}% loan; the other {{EX_CORP_OWN_PCT}}% comes from the channel partner or the applicant.</p>
           <div class="kv">
-            <div><span>Loan</span><b>₹2,06,100</b></div>
-            <div><span>Interest</span><b>8%</b></div>
-            <div><span>Tenure</span><b>7 yrs</b></div>
-            <div><span>Monthly EMI</span><b>₹3,397</b></div>
+            <div><span>Loan</span><b>{{EX_CORP_LOAN}}</b></div>
+            <div><span>Interest</span><b>{{EX_CORP_RATE}}</b></div>
+            <div><span>Tenure</span><b>{{EX_CORP_TENURE}}</b></div>
+            <div><span>Quarterly instalment</span><b>{{EX_CORP_INSTALMENT}}</b></div>
           </div>
-          <div class="split" role="img" aria-label="90% loan, 10% own contribution"><i style="width:90%"></i><i style="width:10%"></i></div>
-          <div class="split-legend"><span>Loan ₹2,06,100</span><span>Own share ₹22,900</span></div>
+          <div class="split-legend"><span>Loan {{EX_CORP_LOAN}}</span><span>Balance {{EX_CORP_MARGIN}}</span></div>
+          <p class="opt-status">{{EX_CORP_STATUS}}</p>
         </div>
 
         <div class="opt reveal">
           <div class="opt-head"><h3>PMEGP capital subsidy</h3><span class="tag gold">Ministry of MSME</span></div>
           <p class="opt-sub">Special category (woman, OBC) in a rural area: highest subsidy slab, lowest own contribution.</p>
           <div class="kv">
-            <div><span>Subsidy</span><b>₹80,150</b></div>
-            <div><span>Subsidy rate</span><b>35%</b></div>
-            <div><span>Bank loan</span><b>₹2,17,550</b></div>
-            <div><span>Own share</span><b>₹11,450</b></div>
+            <div><span>Subsidy</span><b>{{EX_PMEGP_SUBSIDY}}</b></div>
+            <div><span>Subsidy rate</span><b>{{EX_PMEGP_PCT}}</b></div>
+            <div><span>Bank loan</span><b>{{EX_PMEGP_LOAN}}</b></div>
+            <div><span>Own share</span><b>{{EX_PMEGP_OWN}}</b></div>
           </div>
+          <p class="opt-status warn">* {{PMEGP_NOTE}}</p>
         </div>
 
         <div class="opt reveal">
-          <div class="opt-head"><h3>NBCFDC Individual Loan</h3><span class="tag clay">National corporation</span></div>
-          <p class="opt-sub">For backward-class applicants with family income up to ₹5 lakh, through the state channel partner.</p>
-          <div class="kv">
-            <div><span>Loan</span><b>₹1,94,650</b></div>
-            <div><span>Interest</span><b>8%</b></div>
-            <div><span>Repayment</span><b>Quarterly</b></div>
-            <div><span>Instalment</span><b>₹9,400</b></div>
-          </div>
+          <div class="opt-head"><h3>MUDRA · {{EX_MUDRA_TIER}} category</h3><span class="tag">PMMY</span></div>
+          <p class="opt-sub">Collateral-free, guaranteed under CGFMU. Apply at any bank branch or on the Udyamimitra portal. The bank sets the interest rate and own share; the official release states neither, so Saathi shows neither.</p>
+          <p class="opt-status">{{EX_MUDRA_STATUS}}</p>
         </div>
 
-        <div class="opt reveal">
-          <div class="opt-head"><h3>MUDRA · Kishore tier</h3><span class="tag">PMMY</span></div>
-          <p class="opt-sub">Collateral-free, guaranteed under CGFMU. Apply at any bank branch or on the Udyamimitra portal.</p>
-        </div>
-
-        <p class="engine-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Every figure cites its source rule (NABARD booklet, PMEGP guideline paragraph, corporation circular) inside the DPR. The bank or agency makes the final decision.</p>
+        <p class="engine-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>These figures are rendered live by the same engine and rule files the bot uses. The DPR cites the rule behind every figure (NABARD booklet page, PMEGP guideline paragraph, corporation page). The bank or agency makes the final decision.</p>
       </div>
     </div>
   </div>
@@ -681,41 +708,43 @@
   <div class="wrap">
     <p class="eyebrow">Coverage</p>
     <h2 id="schemes-title">The schemes that matter to a village business.</h2>
-    <p class="section-lede">Rules are encoded from official guidelines, with the source paragraph kept for every number.</p>
+    <p class="section-lede">Rules are encoded from official guidelines, with the source paragraph kept for every number. <a href="#sources">See each source, its date and who verified it ↓</a></p>
 
     <div class="scheme-grid">
       <div class="scheme reveal">
         <h3>PMEGP</h3><div class="who">Ministry of MSME · KVIC / KVIB / DIC</div>
-        <div class="big">15–35<small>% subsidy</small></div>
+        <div class="big">{{PMEGP_SUBSIDY_RANGE}}<small>% subsidy</small></div>
         <ul>
           <li>Rural and urban slabs, general and special category</li>
           <li>Own contribution 5–10% computed per applicant</li>
           <li>Eligibility checks: age, new unit, one per family, Udyam</li>
         </ul>
+        <p class="scheme-warn">{{PMEGP_NOTE}}</p>
       </div>
       <div class="scheme s2 reveal">
         <h3>MUDRA (PMMY)</h3><div class="who">Ministry of Finance · any bank</div>
-        <div class="big">₹20L<small> max loan</small></div>
+        <div class="big">₹{{MUDRA_MAX_LAKH}}L<small> max loan</small></div>
         <ul>
           <li>Shishu, Kishore, Tarun and Tarun Plus tiers</li>
           <li>Collateral-free, guaranteed under CGFMU</li>
-          <li>Tier picked from project cost automatically</li>
+          <li>Category picked from project cost automatically</li>
         </ul>
       </div>
       <div class="scheme s3 reveal">
         <h3>SCA &amp; national corporations</h3><div class="who">NSFDC · NBCFDC · NSTFDC via State Channelizing Agencies</div>
-        <div class="big">6.5–8<small>% interest</small></div>
+        <div class="big">{{CORP_RATE_RANGE}}<small>% interest</small></div>
         <ul>
           <li>Micro-finance and term-loan tiers, with caps applied</li>
           <li>Moratorium, EMI or quarterly instalment schedules</li>
           <li>Category and family-income limits checked</li>
+          <li>NMDFC (minorities) not shown until its terms are verified</li>
         </ul>
       </div>
     </div>
 
     <div class="trades-head">
       <h3>NABARD-benchmarked trades</h3>
-      <p>Unit costs from the NABARD Karnataka Unit Cost Booklet 2026-27, plus a non-farm model profile. Trades without an official benchmark get "data not available", never a guess.</p>
+      <p>Unit costs from the NABARD Karnataka Unit Cost Booklet 2026-27. The flour mill figure is from a non-government 2020 model project report and is labelled as such. Trades without a benchmark get "data not available", never a guess.</p>
     </div>
     <div class="trades">
       <div class="trade reveal"><div class="ico">🐄</div><div><b>2-cow dairy</b><span>₹2.29 lakh</span></div></div>
@@ -726,7 +755,7 @@
       <div class="trade reveal"><div class="ico">🐟</div><div><b>Inland fisheries</b><span>₹8.29 lakh</span></div></div>
       <div class="trade reveal"><div class="ico">🐝</div><div><b>Beekeeping</b><span>₹62,800</span></div></div>
       <div class="trade reveal"><div class="ico">🐛</div><div><b>Sericulture</b><span>₹2.25 lakh</span></div></div>
-      <div class="trade reveal"><div class="ico">🌾</div><div><b>Flour mill</b><span>₹32.93 lakh model</span></div></div>
+      <div class="trade reveal"><div class="ico">🌾</div><div><b>Flour mill</b><span>₹32.93 lakh · non-govt 2020 report</span></div></div>
     </div>
   </div>
 </section>
@@ -760,12 +789,12 @@
     <div class="trust-grid">
       <div class="trust reveal">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2.5zM8 7h6"/></svg></div>
-        <h3>Cited, official sources</h3>
-        <p>NABARD Unit Cost Booklet 2026-27, MoMSME PMEGP guidelines, PIB MUDRA notifications and NSO survey data. Each DPR shows where its numbers came from.</p>
+        <h3>Cited, official sources, checked weekly</h3>
+        <p>NABARD Unit Cost Booklet 2026-27, MoMSME PMEGP guidelines, the PIB MUDRA release, the NSFDC, NBCFDC and NSTFDC loan pages and NSO survey data. A weekly job re-downloads each official page; if a key figure disappears, that scheme's figures are withheld until a person re-verifies them.</p>
       </div>
       <div class="trust reveal">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></div>
-        <h3>188 automated tests</h3>
+        <h3>1,390 automated tests</h3>
         <p>Including edge cases such as the ₹1,40,000 tier boundary, where the ₹1.25 lakh statutory cap overrides a naive 90% loan.</p>
       </div>
       <div class="trust reveal">
@@ -774,6 +803,26 @@
         <p>Reports are archived encrypted in a private S3 bucket. Secrets live in SSM Parameter Store, and the server holds no access keys.</p>
       </div>
     </div>
+  </div>
+</section>
+
+<!-- ================= SOURCES & FRESHNESS ================= -->
+<section id="sources" aria-labelledby="sources-title">
+  <div class="wrap">
+    <p class="eyebrow">Sources &amp; freshness</p>
+    <h2 id="sources-title">Every figure, traced to an official page, and checked every week.</h2>
+    <p class="section-lede">Scheme terms change. Each scheme below lists the exact official page it comes from, an archived copy of that page, when it was last verified and by whom. Every answer from the bot and every DPR carries the same "terms checked on" date, and asks the applicant to confirm at the office before applying.</p>
+
+    <div class="src-steps">
+      <div><b>Weekly live check</b>A job on the server re-downloads every official page and confirms the exact figures we use are still printed there.</div>
+      <div><b>Changed page → figures withheld</b>If a watched figure disappears, that scheme's numbers stop being shown and the maintainer is alerted until a person re-verifies them.</div>
+      <div><b>Expiry and review dates</b>Each rule file records how long its terms are valid and when it must be reviewed. Expired terms are flagged in every answer.</div>
+    </div>
+
+    <div class="src-grid">
+{{SOURCE_CARDS}}
+    </div>
+    <p class="src-foot">Last automated check of the official pages: {{SOURCE_CHECKED_AT}}. Machine-readable status: <a href="/api/sources/status">/api/sources/status</a>. Saathi is an advisory tool; the bank or agency decides every application.</p>
   </div>
 </section>
 

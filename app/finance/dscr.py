@@ -13,23 +13,16 @@ def calculate_dscr(net_annual_operating_income: float, annual_debt_service: floa
 def project_financial_cashflows(
     project_cost: float,
     monthly_emi: float,
-    annual_revenue: float = None,
-    annual_opex: float = None
+    annual_revenue: float,
+    annual_opex: float
 ) -> Dict[str, Any]:
     """
-    Estimate cashflows and DSCR based on unit economics.
-    If revenue/opex not explicitly supplied, estimate based on standard rural micro-enterprise ratios
-    (typically ~60-70% asset turnover and 35-45% net margin).
+    Cash flow and DSCR from the applicant's own stated revenue and operating costs.
+    No default ratios: without real figures there is no DSCR (the DPR says "not computed").
     """
+    if annual_revenue is None or annual_opex is None:
+        raise ValueError("Annual revenue and operating costs must come from the applicant; they are never estimated.")
     annual_debt_service = monthly_emi * 12.0
-
-    if annual_revenue is None:
-        # Standard rural micro-enterprise asset turnover ~ 1.6x - 2.0x
-        annual_revenue = project_cost * 1.80
-
-    if annual_opex is None:
-        # Standard rural operating expenses ~ 65% of revenue
-        annual_opex = annual_revenue * 0.65
 
     net_annual_income = annual_revenue - annual_opex
     dscr = calculate_dscr(net_annual_income, annual_debt_service)

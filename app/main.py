@@ -46,6 +46,11 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.warning(f"Could not verify Qdrant collection during startup: {e}")
 
+    # Weekly check that the official scheme pages still carry the figures our rules use
+    if not os.environ.get("PYTEST_CURRENT_TEST"):
+        from app.sources import scheduler as source_scheduler
+        if source_scheduler.start():
+            logger.info("Official source freshness check scheduled.")
     # If configured for unified cloud deployment, run Telegram bot polling in background thread
     should_run_bot = (
         bool(settings.TELEGRAM_BOT_TOKEN)
@@ -147,7 +152,18 @@ def get_landing_page():
     bot = (settings.TELEGRAM_BOT_USERNAME or "").strip().lstrip("@")
     html = html.replace("{{TELEGRAM_LINK}}", f"https://t.me/{bot}" if bot else "#")
     html = html.replace("{{CTA_CLASS}}", "" if bot else "disabled")
-    return HTMLResponse(content=html)
+    # Every scheme figure on the page comes from the rule files and the latest source check
+    from app.web.landing_values import fill_landing
+    return HTMLResponse(content=fill_landing(html))
+
+
+@app.get("/api/sources/status")
+def sources_status():
+    """Public: each scheme's freshness status, its official sources, archived copies and verification log."""
+    from app.sources import checker
+    from app.sources.status import all_statuses
+    report = checker.load_report()
+    return {"checked_at": report.get("checked_at"), "schemes": all_statuses(report=report)}
 
 
 @app.get("/admin", response_class=HTMLResponse)

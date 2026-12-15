@@ -94,6 +94,18 @@
       "verification_status": "VERIFIED"
     },
     {
+      "statistic_id": "AIDIS_KA_RURAL_INFORMAL_ROI_25_TO_30",
+      "indicator": "NON_INSTITUTIONAL_DEBT_ROI_SHARE_PCT",
+      "interest_rate_bracket": "25% - 30% P.A.",
+      "geography": "Karnataka",
+      "sector": "RURAL",
+      "value": 0.8,
+      "unit": "PERCENTAGE",
+      "source_page": 97,
+      "table_reference": "Statement 10 (Credit agency: Non-institutional)",
+      "verification_status": "VERIFIED"
+    },
+    {
       "statistic_id": "AIDIS_KA_RURAL_INFORMAL_ROI_30_TO_50",
       "indicator": "NON_INSTITUTIONAL_DEBT_ROI_SHARE_PCT",
       "interest_rate_bracket": "30% - 50% P.A.",

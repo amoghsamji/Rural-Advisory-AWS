@@ -88,7 +88,7 @@ _REASONS: Dict[str, Dict[str, str]] = {
         "marathi": "₹10 लाख (उत्पादन) किंवा ₹5 लाख (व्यवसाय/सेवा) पेक्षा जास्त प्रकल्पांसाठी 8वी उत्तीर्ण आवश्यक (परिच्छेद 4.1(iii))."},
 }
 
-SOURCE_LINE = "_Source: PMEGP Revised Guidelines, Ministry of MSME (para 3.2, 4.1, 8.1)_"
+SOURCE_LINE = "_Source: PMEGP Revised Guidelines dated 07-12-2023, Ministry of MSME (para 3.2, 4.1, 8.1)_"
 
 
 def _t(key: str, lang: str) -> str:
@@ -102,7 +102,11 @@ def _money(pct: float, amount, lang: str) -> str:
 
 
 def format_pmegp_block(pmegp: Dict[str, Any], lang: str) -> str:
+    from app.ai.freshness_text import freshness_line
+    status_line = freshness_line(pmegp.get("source_status"), lang)
     lines: List[str] = []
+    if pmegp.get("withheld"):
+        return "\n".join([_t("title", lang), status_line])
     if pmegp.get("eligible") is False:
         lines.append(f"{_t('title', lang)}\n{_t('not_eligible', lang)}:")
         for code in pmegp.get("ineligible_codes") or []:
@@ -121,4 +125,6 @@ def format_pmegp_block(pmegp: Dict[str, Any], lang: str) -> str:
         lines.append(_t("title", lang))
         lines.append(_t("missing", lang))
     lines.append(SOURCE_LINE)
+    if status_line:
+        lines.append(status_line)
     return "\n".join(lines)

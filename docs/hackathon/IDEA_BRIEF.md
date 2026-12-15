@@ -11,15 +11,15 @@
 ## 1. The problem
 
 India funds village businesses generously on paper:
-- **PMEGP** gives a capital subsidy of up to **35%** to rural special-category applicants.
+- **PMEGP** gives a capital subsidy of up to **35%** to rural special-category applicants (guidelines of 07-12-2023; the scheme's approved period ended on 31-03-2026 and no continuation had been published by 15-12-2026, so Saathi flags these terms).
 - **MUDRA** gives collateral-free loans up to ₹20 lakh.
-- **National finance corporations** (NSFDC, NBCFDC, NSTFDC), lending through State Channelizing Agencies (SCAs), lend at **6.5–8%** a year.
+- **National finance corporations** (NSFDC, NBCFDC, NSTFDC), lending through State Channelizing Agencies (SCAs), lend at **4–10%** a year, depending on the corporation, scheme and loan size.
 
 The people these schemes are meant for rarely reach them. To apply, a dairy farmer, goat rearer or kirana owner needs a **Detailed Project Report (DPR)**: project cost against official unit costs, the loan structure, repayment terms and eligibility under each scheme. It's written in formal English and judged against benchmarks (such as NABARD unit costs) that the applicant has never seen.
 
 So they do one of two things:
 - **pay an agent** to prepare the paperwork, often a large share of the subsidy, or
-- **borrow from a money-lender** at **36–60%** a year.
+- **borrow informally**: in rural Karnataka, **58.8%** of debt owed to non-institutional lenders carries **20% a year or more** (NSO AIDIS 2019, Statement 10).
 
 The gap is measurable. NSO's All-India Debt & Investment Survey (NSS 77th round) found that **33.8%** of rural households' outstanding cash debt is still owed to non-institutional lenders. In Karnataka, **48.1%** of rural households are in debt, against 35.0% nationally.
 
@@ -55,9 +55,9 @@ A 32-year-old woman from an OBC family in a Belagavi village wants a 2-cow dairy
 
 - **Cost:** removes the agent's fee for preparing a DPR.
 - **Access:** voice-first, in five Indian languages, inside an app people already use. No forms and no English.
-- **Cheaper credit:** a well-formed report with an official benchmark check is easier for a bank or SCA to sanction, which moves borrowers from 36–60% informal loans to 6.5–8% concessional credit and subsidies.
+- **Cheaper credit:** a well-formed report with an official benchmark check is easier for a bank or SCA to sanction, which moves borrowers from informal loans (58.8% of that debt in rural Karnataka costs 20% a year or more) to concessional credit at 4–10% and subsidies.
 - **Faster sanction:** officers receive structured, pre-checked proposals with a document checklist and GPS-tagged verification, instead of paper files.
-- **Trust:** every figure is traceable to a government source, so neither the applicant nor the officer has to take an AI's word for a number.
+- **Trust:** every figure is traceable to a government source, so neither the applicant nor the officer has to take an AI's word for a number. A weekly job re-checks each official page; if a figure disappears, that scheme's figures are withheld until re-verified.
 
 ## 6. Why most people should care
 
