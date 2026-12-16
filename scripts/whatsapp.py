@@ -132,17 +132,17 @@ def tunnel_url(since: str, wait_seconds: int = 90) -> str:
     sys.exit("The Cloudflare tunnel did not report a URL. See: docker logs " + TUNNEL)
 
 
-def wait_for_gateway(url: str, wait_seconds: int = 180) -> None:
+def wait_for_gateway(url: str, wait_seconds: int = 90) -> bool:
     deadline = time.time() + wait_seconds
     while time.time() < deadline:
         try:
             with urllib.request.urlopen(url + "/", timeout=10) as res:
                 if b"evolution" in res.read().lower():
-                    return
+                    return True
         except Exception:
             pass
         time.sleep(4)
-    sys.exit(f"The gateway did not answer at {url} in time. See: docker logs {GW}")
+    return False
 
 
 def laptop_start(api: Api) -> None:
@@ -172,8 +172,17 @@ def laptop_start(api: Api) -> None:
         since = started_at
     url = tunnel_url(since)
     print(f"Tunnel: {url}\nWaiting for the gateway to answer through the tunnel...")
-    wait_for_gateway(url)
-    api.call("POST", "/internal/whatsapp/gateway", {"url": url, "webhook_url": api.base + "/webhook/whatsapp"}, retries=3)
+    if not wait_for_gateway(url):
+        # Often just this computer's DNS lagging after a network change: let AWS check the tunnel itself.
+        print("Not reachable from this computer yet; asking the AWS app to check it instead...")
+    for attempt in range(8):  # a brand-new tunnel address can take a minute or two to appear in DNS
+        try:
+            api.call("POST", "/internal/whatsapp/gateway", {"url": url, "webhook_url": api.base + "/webhook/whatsapp"}, retries=3)
+            break
+        except SystemExit:
+            if attempt == 7:
+                sys.exit(f"AWS could not reach the gateway at {url}. See: docker logs {TUNNEL} and docker logs {GW}")
+            time.sleep(15)
     print("The AWS app now uses the gateway on this computer. Keep this computer on and online.")
 
 
