@@ -84,6 +84,16 @@ class BotControl(Base):
     changed_by = Column(String(120), nullable=True)
 
 
+class AppSetting(Base):
+    """Runtime settings an administrator changes without a redeploy (e.g. where the WhatsApp gateway runs)."""
+    __tablename__ = "app_settings"
+
+    key = Column(String(60), primary_key=True)
+    value = Column(JSON, nullable=False)
+    changed_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    changed_by = Column(String(120), nullable=True)
+
+
 class User(Base):
     __tablename__ = "users"
 

@@ -159,3 +159,41 @@ def test_landing_shows_whatsapp_button_only_when_live(evolution):
     assert "https://wa.me/919876543210?text=Hi" in live and "Open on WhatsApp" in live and "Live now" in live
     assert "wa.me" not in off and "Ready · switched on for live demos" in off
     assert "{{" not in live and "{{" not in off
+
+
+# 6. Gateway elsewhere (laptop tunnel): set by an admin, survives a restart, and can be moved back
+def test_gateway_location_set_persisted_and_cleared(evolution):
+    tunnel, hook = "https://abc-def.trycloudflare.com", "https://site.example/webhook/whatsapp"
+    officer = TestClient(app)
+    login_officer(officer)
+    assert officer.post("/internal/whatsapp/gateway", json={"url": tunnel, "webhook_url": hook}).status_code == 403
+
+    admin = _admin_client()
+    assert admin.post("/internal/whatsapp/gateway", json={"url": "ftp://x", "webhook_url": hook}).status_code == 400
+    with patch("app.whatsapp.gateway.requests.get", return_value=_reply(404, {})):
+        assert admin.post("/internal/whatsapp/gateway", json={"url": tunnel, "webhook_url": hook}).status_code == 400
+
+    welcome = _reply(200, {})
+    welcome.text = '{"message":"Welcome to the Evolution API, it is working!"}'
+    linked = _reply(200, [{"name": "saathi", "connectionStatus": "open"}])
+    with patch("app.whatsapp.gateway.requests.get", side_effect=lambda url, **kw: welcome if url == tunnel + "/" else linked), \
+         patch("app.whatsapp.gateway.requests.post", return_value=_reply(201, {})) as post, \
+         patch("app.whatsapp.gateway.link_state", return_value="open"):
+        res = admin.post("/internal/whatsapp/gateway", json={"url": tunnel + "/", "webhook_url": hook})
+    assert res.status_code == 200, res.text
+    assert res.json()["whatsapp"]["gateway"] == {"where": "external", "url": tunnel}
+    assert settings.EVOLUTION_API_URL == tunnel
+    # the linked phone's webhook now points at the public site, with the token
+    assert post.call_args.kwargs["json"]["webhook"]["url"] == f"{hook}?token={gateway.webhook_token()}"
+
+    # an app restart re-applies the stored choice
+    settings.EVOLUTION_API_URL = "http://evolution-api:8080"
+    gateway.load_location()
+    assert settings.EVOLUTION_API_URL == tunnel and gateway.location()["where"] == "external"
+
+    with patch("app.whatsapp.gateway.link_state", return_value=None):
+        back = admin.delete("/internal/whatsapp/gateway")
+    assert back.status_code == 200 and back.json()["whatsapp"]["gateway"]["where"] == "server"
+    assert settings.EVOLUTION_API_URL != tunnel
+    gateway.load_location()
+    assert gateway.location()["where"] == "server"

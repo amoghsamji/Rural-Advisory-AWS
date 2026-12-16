@@ -46,6 +46,13 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.warning(f"Could not verify Qdrant collection during startup: {e}")
 
+    # Where the WhatsApp gateway runs (this server, or a laptop tunnel chosen by an administrator)
+    try:
+        from app.whatsapp import gateway as wa_gateway
+        wa_gateway.load_location()
+    except Exception as e:
+        logger.warning(f"Could not load the WhatsApp gateway location: {e}")
+
     # Weekly check that the official scheme pages still carry the figures our rules use
     if not os.environ.get("PYTEST_CURRENT_TEST"):
         from app.sources import scheduler as source_scheduler
@@ -324,6 +331,35 @@ def whatsapp_qr(current_user: models.User = Depends(get_current_user)):
     except Exception as e:
         logger.error(f"WhatsApp gateway QR failed: {e}")
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"WhatsApp gateway error: {e}")
+
+
+class GatewayLocation(BaseModel):
+    url: str
+    webhook_url: str
+
+
+@app.post("/internal/whatsapp/gateway")
+def whatsapp_use_gateway(body: GatewayLocation, current_user: models.User = Depends(get_current_user)):
+    """Use a WhatsApp gateway running elsewhere (laptop tunnel): `url` of the gateway, `webhook_url` = this
+    site's public /webhook/whatsapp. Admins only. Survives restarts until DELETE."""
+    from app import bot_control
+    gateway = _whatsapp_admin(current_user)
+    try:
+        gateway.use_gateway(body.url, body.webhook_url, changed_by=current_user.email)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"WhatsApp gateway error: {e}")
+    return bot_control.status()
+
+
+@app.delete("/internal/whatsapp/gateway")
+def whatsapp_use_server_gateway(current_user: models.User = Depends(get_current_user)):
+    """Back to this server's own WhatsApp gateway. Admins only."""
+    from app import bot_control
+    gateway = _whatsapp_admin(current_user)
+    gateway.use_server_gateway(changed_by=current_user.email)
+    return bot_control.status()
 
 
 @app.post("/internal/whatsapp/unlink")

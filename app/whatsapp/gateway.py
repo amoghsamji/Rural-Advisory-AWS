@@ -150,6 +150,89 @@ def unlink() -> None:
     _public_cache.clear()
 
 
+# ---------- where the gateway runs ----------
+# WhatsApp refuses to link a device connecting from a datacenter (AWS) address, so the gateway can run on a
+# laptop on a home/mobile connection instead, reached through a tunnel (scripts/whatsapp.py laptop-start).
+# The choice is stored in the database and applied at startup, so it survives app restarts.
+SETTING_KEY = "whatsapp_gateway"
+_server_defaults: Dict[str, str] = {}
+_external: Dict[str, Any] = {"active": False}
+
+
+def _remember_server_defaults() -> None:
+    if not _server_defaults:
+        _server_defaults.update(url=settings.EVOLUTION_API_URL, webhook_url=settings.EVOLUTION_WEBHOOK_URL)
+
+
+def _apply(url: str, webhook_url: str, external: bool = True) -> None:
+    _external["active"] = external
+    settings.EVOLUTION_API_URL = url
+    settings.EVOLUTION_WEBHOOK_URL = webhook_url
+    _public_cache.clear()
+
+
+def load_location() -> None:
+    """At startup: use the stored gateway location, if an administrator chose one."""
+    from sqlalchemy.orm import Session
+    from app.db.models import AppSetting
+    from app.db.session import engine
+    _remember_server_defaults()
+    with Session(engine) as db:
+        row = db.get(AppSetting, SETTING_KEY)
+        if row and row.value.get("url"):
+            _apply(row.value["url"], row.value.get("webhook_url", ""))
+            logger.info(f"WhatsApp gateway: {row.value['url']} (set by {row.changed_by})")
+
+
+def _valid_url(url: str) -> bool:
+    return url.startswith(("https://", "http://")) and " " not in url and len(url) < 300
+
+
+def use_gateway(url: str, webhook_url: str, changed_by: Optional[str]) -> None:
+    """Point the app at a gateway elsewhere (e.g. a laptop tunnel) and register our webhook there."""
+    from sqlalchemy.orm import Session
+    from app.db.models import AppSetting
+    from app.db.session import engine
+    url, webhook_url = url.strip().rstrip("/"), webhook_url.strip()
+    if not (_valid_url(url) and _valid_url(webhook_url)):
+        raise ValueError("Gateway and webhook URLs must be http(s) URLs.")
+    res = requests.get(url + "/", timeout=10)
+    if not (res.ok and "evolution" in res.text.lower()):
+        raise ValueError(f"No WhatsApp gateway answers at {url} (HTTP {res.status_code}).")
+    _remember_server_defaults()
+    _apply(url, webhook_url)
+    with Session(engine) as db:
+        row = db.get(AppSetting, SETTING_KEY) or AppSetting(key=SETTING_KEY, value={})
+        row.value = {"url": url, "webhook_url": webhook_url}
+        row.changed_by = changed_by
+        db.merge(row)
+        db.commit()
+    if configured() and _instance() is not None:
+        set_webhook()  # an already-linked phone keeps delivering to us after the tunnel URL changes
+    logger.info(f"WhatsApp gateway moved to {url} by {changed_by}")
+
+
+def use_server_gateway(changed_by: Optional[str]) -> None:
+    """Back to the gateway configured for this server (EVOLUTION_API_URL from the environment)."""
+    from sqlalchemy.orm import Session
+    from app.db.models import AppSetting
+    from app.db.session import engine
+    _remember_server_defaults()
+    with Session(engine) as db:
+        row = db.get(AppSetting, SETTING_KEY)
+        if row:
+            db.delete(row)
+            db.commit()
+    _apply(_server_defaults["url"], _server_defaults["webhook_url"], external=False)
+    logger.info(f"WhatsApp gateway moved back to the server by {changed_by}")
+
+
+def location() -> Dict[str, Any]:
+    if _external["active"]:
+        return {"where": "external", "url": settings.EVOLUTION_API_URL}
+    return {"where": "server", "url": None}
+
+
 # ---------- what the public website shows ----------
 _public_cache: Dict[str, Any] = {}
 PUBLIC_TTL_SECONDS = 20

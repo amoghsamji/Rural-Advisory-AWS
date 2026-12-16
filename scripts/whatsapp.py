@@ -7,6 +7,14 @@ Switch the WhatsApp bot on and off, and link a phone by QR code, from your own c
     python scripts/whatsapp.py qr       # show the QR code in your browser and wait until the phone is linked
     python scripts/whatsapp.py unlink   # log the phone out of the gateway (and switch the bot off)
 
+    python scripts/whatsapp.py laptop-start  # run the gateway on THIS computer and point the AWS app at it
+    python scripts/whatsapp.py laptop-stop   # bot off, app back to the server gateway, laptop gateway stopped
+
+Why a laptop: WhatsApp refuses to link a device that connects from a datacenter (AWS) address, but links fine
+from a home or mobile connection. laptop-start runs the gateway (Evolution API + its Postgres) and a Cloudflare
+quick tunnel in Docker on this computer; nothing is published on the local network. The tunnel URL changes
+each time the tunnel restarts (e.g. after a reboot): just run laptop-start again. The phone stays linked.
+
 It talks to the live site as the admin officer, exactly like the officer dashboard does. The admin password
 is read from SSM Parameter Store with your AWS CLI login (run `aws login` first), or from the
 SAATHI_ADMIN_PASSWORD environment variable. Standard library only: no pip install needed.
@@ -16,6 +24,7 @@ Options: --url (or SAATHI_URL) to target another server, e.g. --url http://local
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -29,6 +38,9 @@ ADMIN_EMAIL = os.environ.get("SAATHI_ADMIN_EMAIL", "admin@sca.gov.in")
 SSM_PASSWORD = "/rural-advisor/DEMO_ADMIN_PASSWORD"
 REGION = os.environ.get("AWS_REGION", "ap-south-1")
 QR_WAIT_SECONDS = 600
+SSM_EVOLUTION_KEY = "/rural-advisor/EVOLUTION_API_KEY"
+EVOLUTION_IMAGE = "evoapicloud/evolution-api:v2.3.8"
+NET, DB, GW, TUNNEL = "saathi-wa", "saathi-wa-db", "saathi-wa-gateway", "saathi-wa-tunnel"
 
 
 class Api:
@@ -36,41 +48,139 @@ class Api:
         self.base = base.rstrip("/")
         self.token = None
 
-    def call(self, method: str, path: str, body=None, timeout: int = 35):
+    def call(self, method: str, path: str, body=None, timeout: int = 35, retries: int = 0):
+        """JSON request. On a dropped connection, retry `retries` times (5 s apart) before giving up."""
         data = json.dumps(body).encode() if body is not None else None
-        req = urllib.request.Request(self.base + path, data=data, method=method)
-        req.add_header("Content-Type", "application/json")
-        if self.token:
-            req.add_header("Authorization", f"Bearer {self.token}")
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as res:
-                return json.loads(res.read() or b"{}")
-        except urllib.error.HTTPError as e:
+        for attempt in range(retries + 1):
+            req = urllib.request.Request(self.base + path, data=data, method=method)
+            req.add_header("Content-Type", "application/json")
+            if self.token:
+                req.add_header("Authorization", f"Bearer {self.token}")
             try:
-                detail = json.loads(e.read()).get("detail")
-            except Exception:
-                detail = None
-            sys.exit(f"Error {e.code} from {path}: {detail or e.reason}")
-        except urllib.error.URLError as e:
-            sys.exit(f"Cannot reach {self.base}: {e.reason}")
+                with urllib.request.urlopen(req, timeout=timeout) as res:
+                    return json.loads(res.read() or b"{}")
+            except urllib.error.HTTPError as e:
+                try:
+                    detail = json.loads(e.read()).get("detail")
+                except Exception:
+                    detail = None
+                sys.exit(f"Error {e.code} from {path}: {detail or e.reason}")
+            except (urllib.error.URLError, OSError) as e:  # includes dropped connections and timeouts
+                if attempt == retries:
+                    sys.exit(f"Cannot reach {self.base}: {getattr(e, 'reason', e)}")
+                print(f"Network hiccup ({getattr(e, 'reason', e)}), retrying...")
+                time.sleep(5)
 
     def login(self, password: str):
         self.token = self.call("POST", "/auth/login", {"email": ADMIN_EMAIL, "password": password})["access_token"]
 
 
-def admin_password() -> str:
-    if os.environ.get("SAATHI_ADMIN_PASSWORD"):
-        return os.environ["SAATHI_ADMIN_PASSWORD"]
+def ssm_secret(name: str, env_override: str) -> str:
+    if os.environ.get(env_override):
+        return os.environ[env_override]
     try:
         out = subprocess.run(["aws", "ssm", "get-parameter", "--with-decryption", "--region", REGION,
-                              "--name", SSM_PASSWORD, "--query", "Parameter.Value", "--output", "text"],
+                              "--name", name, "--query", "Parameter.Value", "--output", "text"],
                              capture_output=True, text=True, timeout=60, env={**os.environ, "MSYS_NO_PATHCONV": "1"})
     except FileNotFoundError:
-        sys.exit("AWS CLI not found. Set SAATHI_ADMIN_PASSWORD instead.")
+        sys.exit(f"AWS CLI not found. Set {env_override} instead.")
     if out.returncode != 0:
-        sys.exit("Could not read the admin password from SSM. Run `aws login` first, or set SAATHI_ADMIN_PASSWORD.\n"
-                 + out.stderr.strip())
+        sys.exit(f"Could not read {name} from SSM. Run `aws login` first, or set {env_override}.\n" + out.stderr.strip())
     return out.stdout.strip()
+
+
+def admin_password() -> str:
+    return ssm_secret(SSM_PASSWORD, "SAATHI_ADMIN_PASSWORD")
+
+
+# ---------- gateway on this laptop ----------
+def docker(*args, check=True, env=None) -> str:
+    out = subprocess.run(["docker", *args], capture_output=True, text=True, env=env)
+    if check and out.returncode != 0:
+        sys.exit(f"docker {' '.join(args[:2])} failed: {out.stderr.strip()}")
+    return out.stdout.strip()
+
+
+def container_state(name: str) -> str:
+    """'running', 'exited', ... or '' when the container does not exist."""
+    return docker("inspect", "-f", "{{.State.Status}}", name, check=False)
+
+
+def ensure_container(name: str, run_args: list, env=None) -> bool:
+    """Start the container (creating it if needed). True if it was not already running."""
+    state = container_state(name)
+    if state == "running":
+        return False
+    if state:
+        docker("start", name)
+    else:
+        docker("run", "-d", "--name", name, "--network", NET, "--restart", "unless-stopped", *run_args, env=env)
+    print(f"  {name}: started")
+    return True
+
+
+def tunnel_url(since: str, wait_seconds: int = 90) -> str:
+    """The tunnel's public URL, from its log lines since `since` (a restarted tunnel gets a new URL)."""
+    deadline = time.time() + wait_seconds
+    while time.time() < deadline:
+        logs = subprocess.run(["docker", "logs", "--since", since, TUNNEL], capture_output=True, text=True)  # cloudflared logs to stderr
+        found = re.findall(r"https://[a-z0-9-]+\.trycloudflare\.com", logs.stdout + logs.stderr)
+        if found:
+            return found[-1]
+        time.sleep(3)
+    sys.exit("The Cloudflare tunnel did not report a URL. See: docker logs " + TUNNEL)
+
+
+def wait_for_gateway(url: str, wait_seconds: int = 180) -> None:
+    deadline = time.time() + wait_seconds
+    while time.time() < deadline:
+        try:
+            with urllib.request.urlopen(url + "/", timeout=10) as res:
+                if b"evolution" in res.read().lower():
+                    return
+        except Exception:
+            pass
+        time.sleep(4)
+    sys.exit(f"The gateway did not answer at {url} in time. See: docker logs {GW}")
+
+
+def laptop_start(api: Api) -> None:
+    if subprocess.run(["docker", "info"], capture_output=True).returncode != 0:
+        sys.exit("Docker is not running. Start Docker Desktop and try again.")
+    key = ssm_secret(SSM_EVOLUTION_KEY, "SAATHI_EVOLUTION_KEY")  # same key the AWS app uses
+    print("Starting the WhatsApp gateway on this computer...")
+    docker("network", "create", NET, check=False)
+    ensure_container(DB, ["-e", "POSTGRES_USER=evolution", "-e", "POSTGRES_PASSWORD=evolution",
+                          "-e", "POSTGRES_DB=evolution", "-v", "saathi_wa_pg:/var/lib/postgresql/data",
+                          "postgres:16-alpine"])
+    ensure_container(GW, [
+        "-e", "SERVER_URL=http://localhost:8080", "-e", "AUTHENTICATION_API_KEY",  # value from env, not argv
+        "-e", "DATABASE_ENABLED=true", "-e", "DATABASE_PROVIDER=postgresql",
+        "-e", f"DATABASE_CONNECTION_URI=postgresql://evolution:evolution@{DB}:5432/evolution?schema=public",
+        "-e", "DATABASE_CONNECTION_CLIENT_NAME=saathi_laptop", "-e", "DATABASE_SAVE_DATA_INSTANCE=true",
+        "-e", "DATABASE_SAVE_DATA_NEW_MESSAGE=false", "-e", "DATABASE_SAVE_MESSAGE_UPDATE=false",
+        "-e", "DATABASE_SAVE_DATA_CONTACTS=false", "-e", "DATABASE_SAVE_DATA_CHATS=false",
+        "-e", "CACHE_REDIS_ENABLED=false", "-e", "CACHE_LOCAL_ENABLED=true", "-e", "DEL_INSTANCE=false",
+        "-e", "LOG_LEVEL=ERROR,WARN,INFO", "-v", "saathi_wa_instances:/evolution/instances", EVOLUTION_IMAGE,
+    ], env={**os.environ, "AUTHENTICATION_API_KEY": key})
+    since = "1970-01-01T00:00:00Z"
+    started_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 2))
+    if ensure_container(TUNNEL, ["cloudflare/cloudflared:latest", "tunnel", "--no-autoupdate", "--url", f"http://{GW}:8080"]):
+        since = started_at
+    url = tunnel_url(since)
+    print(f"Tunnel: {url}\nWaiting for the gateway to answer through the tunnel...")
+    wait_for_gateway(url)
+    api.call("POST", "/internal/whatsapp/gateway", {"url": url, "webhook_url": api.base + "/webhook/whatsapp"}, retries=3)
+    print("The AWS app now uses the gateway on this computer. Keep this computer on and online.")
+
+
+def laptop_stop(api: Api) -> None:
+    api.call("POST", "/internal/bots/whatsapp/stop")
+    api.call("DELETE", "/internal/whatsapp/gateway")
+    for name in (TUNNEL, GW, DB):
+        if container_state(name) == "running":
+            docker("stop", name)
+    print("WhatsApp bot off; laptop gateway stopped (the phone stays linked for next time).")
 
 
 def describe(status: dict) -> str:
@@ -78,7 +188,9 @@ def describe(status: dict) -> str:
     link = {"open": "phone linked", "connecting": "waiting for QR scan", "close": "no phone linked",
             None: "gateway unreachable"}.get(wa.get("link_state"), wa.get("link_state"))
     switch = "ON  (answering new messages)" if wa["running"] else "OFF (messages are ignored)"
-    lines = [f"WhatsApp bot: {switch}", f"Gateway:      {link}"]
+    where = wa.get("gateway") or {}
+    place = f"external ({where.get('url')})" if where.get("where") == "external" else "AWS server"
+    lines = [f"WhatsApp bot: {switch}", f"Gateway:      {link}, running on {place}"]
     if wa.get("changed_by"):
         lines.append(f"Last switched by {wa['changed_by']} at {wa.get('changed_at')}")
     if wa["running"] and wa.get("link_state") != "open":
@@ -98,7 +210,7 @@ def show_qr(api: Api) -> None:
     opened, deadline = False, time.time() + QR_WAIT_SECONDS
     print("Asking the gateway for a QR code...")
     while time.time() < deadline:
-        res = api.call("GET", "/internal/whatsapp/qr")
+        res = api.call("GET", "/internal/whatsapp/qr", retries=12)
         if res.get("state") == "open":
             number = f" to +{res['number']}" if res.get("number") else ""
             with open(page, "w", encoding="utf-8") as f:
@@ -128,7 +240,7 @@ def main() -> None:
     for stream in (sys.stdout, sys.stderr):  # Windows consoles: never crash on a non-ASCII character
         stream.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(description="WhatsApp bot on/off switch and QR linking")
-    parser.add_argument("command", choices=["status", "on", "off", "qr", "unlink"])
+    parser.add_argument("command", choices=["status", "on", "off", "qr", "unlink", "laptop-start", "laptop-stop"])
     parser.add_argument("--url", default=os.environ.get("SAATHI_URL", DEFAULT_URL))
     args = parser.parse_args()
 
@@ -141,6 +253,12 @@ def main() -> None:
         status = api.call("POST", "/internal/bots/whatsapp/stop")
     elif args.command == "unlink":
         status = api.call("POST", "/internal/whatsapp/unlink")
+    elif args.command == "laptop-start":
+        laptop_start(api)
+        status = api.call("GET", "/internal/bots")
+    elif args.command == "laptop-stop":
+        laptop_stop(api)
+        status = api.call("GET", "/internal/bots")
     elif args.command == "qr":
         show_qr(api)
         status = api.call("GET", "/internal/bots")

@@ -189,5 +189,6 @@ def status() -> Dict[str, Any]:
         "whatsapp": {**info["whatsapp"], "running": is_enabled("whatsapp"),
                      "configured": bool(settings.EVOLUTION_API_URL or settings.WHATSAPP_ACCESS_TOKEN),
                      "link_state": gateway.link_state(),
-                     "can_link": gateway.configured()},
+                     "can_link": gateway.configured(),
+                     "gateway": gateway.location()},
     }

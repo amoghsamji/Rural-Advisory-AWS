@@ -21,13 +21,13 @@ A villager sends a **voice note in their own language**. Gram Udyam Saathi asks 
 
 | Service | Role |
 |---|---|
-| **Amazon EC2** + Elastic IP | Runs the Dockerised app: Telegram worker, WhatsApp gateway, vector search, finance engine, website, officer portal |
+| **Amazon EC2** + Elastic IP | Runs the Dockerised app: Telegram worker, WhatsApp webhook, vector search, finance engine, website, officer portal |
 | **Amazon API Gateway** (HTTP API) | Public HTTPS endpoint for the website and officer portal |
 | **Amazon Polly** | Neural Hindi and Indian-English voice replies |
 | **Amazon Bedrock** (Nova Lite) | Primary language model, with automatic fallback to Gemini, then templates |
 | **Amazon S3** | Encrypted, private archive of every DPR |
 | **AWS Systems Manager** | Parameter Store for secrets, Session Manager for shell access (no SSH port) |
-| **Amazon CloudWatch Logs** | App and WhatsApp-gateway logs |
+| **Amazon CloudWatch Logs** | App logs |
 | **AWS IAM** | One least-privilege instance role, no stored access keys |
 
 Everything runs in **ap-south-1 (Mumbai)** and deploys with one re-runnable script: [`deploy/aws/deploy.sh`](deploy/aws/deploy.sh).
@@ -37,7 +37,7 @@ Everything runs in **ap-south-1 (Mumbai)** and deploys with one re-runnable scri
 | Channel | Status |
 |---|---|
 | **Telegram** ([@Rural_Advisor_Bot](https://t.me/Rural_Advisor_Bot)) | Live for everyone: text and voice, 5 languages |
-| **WhatsApp** | Ready: the same conversation (text and voice, 5 languages, DPR PDF) through a linked-device gateway (Evolution API) on the same EC2 instance. Switched on for live demos (see [WhatsApp](#whatsapp)). Production will use the official WhatsApp Business Platform. Not affiliated with or endorsed by WhatsApp or Meta. |
+| **WhatsApp** | Ready: the same conversation (text and voice, 5 languages, DPR PDF) through a linked-device gateway (Evolution API) that delivers to the app on AWS. Switched on for live demos (see [WhatsApp](#whatsapp)). Production will use the official WhatsApp Business Platform. Not affiliated with or endorsed by WhatsApp or Meta. |
 | **Officer portal** (`/admin`) | Live, login required |
 
 ## 🧭 How it works
@@ -94,6 +94,17 @@ python scripts/whatsapp.py off         # stop
 python scripts/whatsapp.py status      # on/off, and whether a phone is linked
 python scripts/whatsapp.py unlink      # log the phone out (also switches the bot off)
 ```
+
+**Where the gateway runs.** WhatsApp refuses to link a device that connects from a datacenter address, so linking from the gateway on EC2 fails. For demos the gateway runs on a laptop on a home or mobile connection, in Docker, and reaches the AWS app through a Cloudflare quick tunnel. Nothing is opened on the local network:
+
+```bash
+python scripts/whatsapp.py laptop-start   # start the laptop gateway + tunnel and point the AWS app at it
+python scripts/whatsapp.py qr             # link the phone (once; it stays linked)
+python scripts/whatsapp.py on             # ...demo...
+python scripts/whatsapp.py laptop-stop    # bot off, app back to the server gateway, laptop gateway stopped
+```
+
+The tunnel URL changes when the tunnel restarts (for example after a reboot); run `laptop-start` again. The app keeps the gateway's address in its database (`POST/DELETE /internal/whatsapp/gateway`, admin only), so it survives app restarts.
 
 The officer dashboard (`/admin`, admin login) has the same controls: **Link phone (QR)**, **Start / Stop WhatsApp** and **Unlink phone**. While the bot is on and a phone is linked, the website shows an **Open on WhatsApp** button with that number; when it is off, the button disappears. The gateway reaches the app over the private Docker network, and the webhook only accepts posts carrying a secret token derived from `EVOLUTION_API_KEY`.
 
