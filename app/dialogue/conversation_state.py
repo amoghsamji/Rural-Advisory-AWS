@@ -305,17 +305,12 @@ def send_channel_voice(beneficiary, voice_bytes: bytes, caption: Optional[str] =
 
 
 def send_channel_language_menu(beneficiary):
-    """Language menu: reply keyboard on Telegram, tap-able buttons on WhatsApp (plain text if buttons fail)."""
+    """Language menu: the same text on both channels (reply keyboard on Telegram). WhatsApp linked-device
+    gateways cannot send buttons, so WhatsApp users reply with the number or the language name."""
     if getattr(beneficiary, "primary_channel", "") == "telegram" and beneficiary.telegram_chat_id:
         send_telegram_text(beneficiary.telegram_chat_id, LANGUAGE_PROMPT_MSG, reply_markup=LANGUAGE_KEYBOARD)
     else:
-        send_whatsapp_buttons(
-            recipient_phone=beneficiary.whatsapp_number,
-            title="🌐 Select your language / ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ / भाषा चुनें",
-            description=LANGUAGE_PROMPT_MSG,
-            buttons=LANGUAGE_BUTTONS,
-            footer="Rural Micro-Enterprise Advisor",
-        )
+        send_whatsapp_text(beneficiary.whatsapp_number, to_chat_markdown(LANGUAGE_PROMPT_MSG))
 
 def send_channel_document(beneficiary, document_url: str, filename: str, caption: str, document_bytes: Optional[bytes] = None):
     """Dispatch outbound document to beneficiary's active channel (Telegram or WhatsApp)."""

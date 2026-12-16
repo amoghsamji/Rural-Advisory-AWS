@@ -7,6 +7,9 @@ from app.config import settings
 
 logger = logging.getLogger("whatsapp_client")
 
+# Voice notes and PDFs: the gateway converts audio before sending, and it may sit behind a tunnel
+MEDIA_TIMEOUT = 60
+
 # Determine which provider to use based on configuration
 def _use_evolution() -> bool:
     return bool(settings.EVOLUTION_API_URL and settings.EVOLUTION_INSTANCE_NAME)
@@ -66,7 +69,7 @@ def send_whatsapp_text(recipient_phone: str, text_body: str) -> Dict[str, Any]:
         }
     try:
         logger.debug(f"Sending WhatsApp text request to {url} with payload: {data}")
-        response = requests.post(url, json=data, headers=_current_headers(), timeout=10)
+        response = requests.post(url, json=data, headers=_current_headers(), timeout=20)
         response.raise_for_status()
         logger.info(f"Sent WhatsApp text to {recipient_phone}, status: {response.status_code}")
         return response.json()
@@ -251,7 +254,7 @@ def send_whatsapp_document(
         }
 
     try:
-        response = requests.post(url, json=data, headers=_current_headers(), timeout=15)
+        response = requests.post(url, json=data, headers=_current_headers(), timeout=MEDIA_TIMEOUT)
         response.raise_for_status()
         logger.info(f"Sent WhatsApp document to {recipient_phone}: {filename}")
         return response.json()
@@ -282,7 +285,7 @@ def send_whatsapp_voice(
         return {"error": "Meta voice sending not configured", "success": False}
 
     try:
-        response = requests.post(url, json=data, headers=_current_headers(), timeout=15)
+        response = requests.post(url, json=data, headers=_current_headers(), timeout=MEDIA_TIMEOUT)
         response.raise_for_status()
         logger.info(f"Sent WhatsApp voice note to {recipient_phone}")
         return response.json()
@@ -318,7 +321,7 @@ def download_media_bytes(message_data: Any) -> Optional[bytes]:
             }
 
         try:
-            response = requests.post(url, json=payload, headers=_current_headers(), timeout=20)
+            response = requests.post(url, json=payload, headers=_current_headers(), timeout=MEDIA_TIMEOUT)
             response.raise_for_status()
             res_json = response.json()
             b64_str = res_json.get("base64")
@@ -341,7 +344,7 @@ def download_media_bytes(message_data: Any) -> Optional[bytes]:
             download_url = res.json().get("url")
             if not download_url:
                 return None
-            media = requests.get(download_url, headers=_current_headers(), timeout=20)
+            media = requests.get(download_url, headers=_current_headers(), timeout=MEDIA_TIMEOUT)
             media.raise_for_status()
             return media.content
         except requests.RequestException as e:

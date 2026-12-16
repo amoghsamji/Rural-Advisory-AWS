@@ -6,6 +6,7 @@ Switch the WhatsApp bot on and off, and link a phone by QR code, from your own c
     python scripts/whatsapp.py off      # stop (messages sent while off are never answered)
     python scripts/whatsapp.py qr       # show the QR code in your browser and wait until the phone is linked
     python scripts/whatsapp.py unlink   # log the phone out of the gateway (and switch the bot off)
+    python scripts/whatsapp.py watch    # live view: status every 5 s + the laptop gateway's latest activity
 
     python scripts/whatsapp.py laptop-start  # run the gateway on THIS computer and point the AWS app at it
     python scripts/whatsapp.py laptop-stop   # bot off, app back to the server gateway, laptop gateway stopped
@@ -165,7 +166,9 @@ def laptop_start(api: Api) -> None:
     ], env={**os.environ, "AUTHENTICATION_API_KEY": key})
     since = "1970-01-01T00:00:00Z"
     started_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 2))
-    if ensure_container(TUNNEL, ["cloudflare/cloudflared:latest", "tunnel", "--no-autoupdate", "--url", f"http://{GW}:8080"]):
+    if ensure_container(TUNNEL, ["cloudflare/cloudflared:latest", "tunnel", "--no-autoupdate",
+                                "--protocol", "http2",  # TCP: QUIC (UDP) keeps dropping on home/mobile networks
+                                "--url", f"http://{GW}:8080"]):
         since = started_at
     url = tunnel_url(since)
     print(f"Tunnel: {url}\nWaiting for the gateway to answer through the tunnel...")
@@ -181,6 +184,24 @@ def laptop_stop(api: Api) -> None:
         if container_state(name) == "running":
             docker("stop", name)
     print("WhatsApp bot off; laptop gateway stopped (the phone stays linked for next time).")
+
+
+def watch(api: Api) -> None:
+    """Live view until Ctrl+C: switch, link state, and the laptop gateway's recent message/webhook log lines."""
+    pattern = re.compile(r"messages\.upsert|MESSAGES_UPSERT|webhook|error|warn|disconnect|close|open", re.I)
+    ansi = re.compile(r"\x1b\[[0-9;]*m")
+    while True:
+        status = api.call("GET", "/internal/bots", retries=3)
+        lines = [f"Gram Udyam Saathi: WhatsApp  ({time.strftime('%H:%M:%S')}, refreshes every 5 s, Ctrl+C to quit)",
+                 "", describe(status), ""]
+        if container_state(GW):
+            logs = subprocess.run(["docker", "logs", "--since", "10m", GW], capture_output=True, text=True,
+                                  encoding="utf-8", errors="replace")
+            recent = [ansi.sub("", l).strip()[:160] for l in (logs.stdout + logs.stderr).splitlines() if pattern.search(l)]
+            lines += ["Laptop gateway, last 10 minutes (latest last):"] + (recent[-12:] or ["  (no message activity)"])
+        os.system("cls" if os.name == "nt" else "clear")
+        print("\n".join(lines), flush=True)
+        time.sleep(5)
 
 
 def describe(status: dict) -> str:
@@ -240,7 +261,7 @@ def main() -> None:
     for stream in (sys.stdout, sys.stderr):  # Windows consoles: never crash on a non-ASCII character
         stream.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(description="WhatsApp bot on/off switch and QR linking")
-    parser.add_argument("command", choices=["status", "on", "off", "qr", "unlink", "laptop-start", "laptop-stop"])
+    parser.add_argument("command", choices=["status", "on", "off", "qr", "unlink", "watch", "laptop-start", "laptop-stop"])
     parser.add_argument("--url", default=os.environ.get("SAATHI_URL", DEFAULT_URL))
     args = parser.parse_args()
 
@@ -253,6 +274,11 @@ def main() -> None:
         status = api.call("POST", "/internal/bots/whatsapp/stop")
     elif args.command == "unlink":
         status = api.call("POST", "/internal/whatsapp/unlink")
+    elif args.command == "watch":
+        try:
+            watch(api)
+        except KeyboardInterrupt:
+            return
     elif args.command == "laptop-start":
         laptop_start(api)
         status = api.call("GET", "/internal/bots")

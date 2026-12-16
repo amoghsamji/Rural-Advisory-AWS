@@ -3,7 +3,7 @@ WhatsApp through Evolution API, alongside Telegram.
 
 1. Evolution webhook: text, button replies and voice notes reach the conversation engine
 2. Evolution webhook ignores the bot's own messages, group chats and duplicate deliveries
-3. A WhatsApp applicant gets the language menu as buttons, and a button tap sets the language
+3. A WhatsApp applicant gets the same language menu text as Telegram; a number or a button tap sets the language
 4. A full WhatsApp conversation reaches advice and a DPR, independently of a Telegram conversation
 5. WhatsApp voice notes keep the chosen language and are answered as voice (from_voice)
 """
@@ -57,13 +57,14 @@ def test_evolution_ignores_own_group_and_duplicate_messages():
     assert [c.args for c in text.call_args_list] == [(phone, "once")]
 
 
-# 3. Language menu as buttons; a tap sets the language
-def test_whatsapp_language_menu_buttons_and_tap():
+# 3. Same language menu as Telegram (text; buttons do not work through a linked-device gateway)
+def test_whatsapp_language_menu_text_and_choice():
     phone = _phone()
     with patch("app.dialogue.conversation_state.send_whatsapp_buttons") as buttons, \
-         patch("app.dialogue.conversation_state.send_whatsapp_text"):
+         patch("app.dialogue.conversation_state.send_whatsapp_text") as text:
         cs.process_user_query(phone, "Hi")
-        assert buttons.called and [b["id"] for b in buttons.call_args.kwargs["buttons"]][:2] == ["lang_1", "lang_2"]
+        assert not buttons.called
+        assert text.call_args.args[1] == cs.to_chat_markdown(cs.LANGUAGE_PROMPT_MSG)
         cs.process_user_query(phone, "lang_3")
     db = SessionLocal()
     try:

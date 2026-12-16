@@ -97,7 +97,7 @@ def link_state() -> Optional[str]:
     if not configured():
         return None
     try:
-        res = requests.get(_url(f"instance/connectionState/{_name()}"), headers=_headers(), timeout=3)
+        res = requests.get(_url(f"instance/connectionState/{_name()}"), headers=_headers(), timeout=8)
         return res.json().get("instance", {}).get("state") if res.ok else None
     except Exception:
         return None
