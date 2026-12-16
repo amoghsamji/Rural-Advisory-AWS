@@ -14,6 +14,13 @@ CATEGORY_LABELS = {"general": "General", "sc": "SC", "st": "ST", "obc": "OBC", "
 AREA_LABELS = {"rural": "Rural (Gram Panchayat)", "urban": "Urban (Municipality)"}
 
 
+def _applicant_name(name: str) -> str:
+    """Always in English letters (names saved before conversion may still be in the applicant's script), escaped."""
+    from xml.sax.saxutils import escape
+    from app.dialogue.name_english import to_english
+    return escape(to_english(name) or name)
+
+
 def _status(scheme: Optional[str]) -> Optional[Dict[str, Any]]:
     """Freshness status of a scheme at the time the PDF is generated (not when the proposal was saved)."""
     if not scheme:
@@ -145,7 +152,7 @@ def _render_reportlab_pdf(proposal: Dict[str, Any], beneficiary: Dict[str, Any],
     beneficiary_table_data = [
         [
             Paragraph("<b>Applicant Name:</b>", cell_style),
-            Paragraph(_stated("full_name"), bold_cell_style),
+            Paragraph(_applicant_name(_stated("full_name")), bold_cell_style),
             Paragraph("<b>Contact No:</b>", cell_style),
             Paragraph(str(beneficiary.get("whatsapp_number") or NOT_PROVIDED), cell_style)
         ],

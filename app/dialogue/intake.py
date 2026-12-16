@@ -300,7 +300,9 @@ def _clean(data: Dict[str, Any]) -> Dict[str, Any]:
     out["trade"] = text_value(data.get("trade"), 60)
     out["district"] = text_value(data.get("district"), 60)
     out["state"] = text_value(data.get("state"), 40)
-    out["full_name"] = P.parse_name(data["full_name"]) if isinstance(data.get("full_name"), str) else None
+    # Stored in English letters whatever the chat language, so the read-back and the DPR show the English spelling
+    from app.dialogue.name_english import to_english
+    out["full_name"] = to_english(P.parse_name(data["full_name"])) if isinstance(data.get("full_name"), str) else None
     for field in AMOUNT_FIELDS:
         v = data.get(field)
         if isinstance(v, str):
