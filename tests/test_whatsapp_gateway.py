@@ -75,23 +75,26 @@ def test_webhook_requires_gateway_token_when_evolution_is_configured(evolution):
 
 
 # 3. Linking creates the instance with our webhook and returns the QR image
-def test_qr_creates_instance_with_webhook_and_returns_image(evolution):
-    calls = []
-
+def _fake_gateway(calls, state):
     def fake(method):
         def call(url, **kw):
             calls.append((method, url, kw.get("json")))
             if "fetchInstances" in url:
                 return _reply(200, [])
             if "connectionState" in url:
-                return _reply(200, {"instance": {"state": "connecting"}})
+                return _reply(200 if state else 404, {"instance": {"state": state}})
             if "instance/connect" in url:
                 return _reply(200, {"base64": "data:image/png;base64,AAAA", "code": "2@x", "pairingCode": None})
             return _reply(201, {})
         return call
+    return patch("app.whatsapp.gateway.requests.get", side_effect=fake("GET")), \
+        patch("app.whatsapp.gateway.requests.post", side_effect=fake("POST"))
 
-    with patch("app.whatsapp.gateway.requests.get", side_effect=fake("GET")), \
-         patch("app.whatsapp.gateway.requests.post", side_effect=fake("POST")):
+
+def test_qr_creates_instance_with_webhook_and_returns_image(evolution):
+    calls = []
+    get, post = _fake_gateway(calls, None)  # instance does not exist yet
+    with get, post:
         result = gateway.qr()
 
     assert result == {"state": "connecting", "qr": "data:image/png;base64,AAAA", "pairing_code": None}
@@ -100,6 +103,16 @@ def test_qr_creates_instance_with_webhook_and_returns_image(evolution):
     assert create[2]["webhook"]["url"] == gateway.webhook_url()
     hook = next(c for c in calls if "/webhook/set/saathi" in c[1])
     assert hook[2]["webhook"]["url"] == gateway.webhook_url() and hook[2]["webhook"]["events"] == ["MESSAGES_UPSERT"]
+
+
+def test_qr_while_pairing_only_reads_the_current_code(evolution):
+    """Re-registering the webhook or reconnecting mid-pairing breaks the link: while connecting, only read."""
+    calls = []
+    get, post = _fake_gateway(calls, "connecting")
+    with get, post:
+        assert gateway.qr()["qr"] == "data:image/png;base64,AAAA"
+    assert [c[0] for c in calls] == ["GET", "GET"]
+    assert not any("create" in c[1] or "webhook/set" in c[1] for c in calls)
 
 
 def test_linked_number_from_instance(evolution):

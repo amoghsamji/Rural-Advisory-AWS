@@ -50,7 +50,7 @@ services:
   # Host port 8081 (8080 is often taken, e.g. by Oracle XE). The instance webhook points at
   # http://app:8000/webhook/whatsapp so messages go straight to the app container.
   evolution-api:
-    image: evoapicloud/evolution-api:v2.3.7
+    image: evoapicloud/evolution-api:v2.3.8
     container_name: rural_advisor_evolution
     ports:
       - "8081:8080"

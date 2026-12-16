@@ -28,7 +28,7 @@ DEFAULT_URL = "https://gnq1a11oqi.execute-api.ap-south-1.amazonaws.com"
 ADMIN_EMAIL = os.environ.get("SAATHI_ADMIN_EMAIL", "admin@sca.gov.in")
 SSM_PASSWORD = "/rural-advisor/DEMO_ADMIN_PASSWORD"
 REGION = os.environ.get("AWS_REGION", "ap-south-1")
-QR_WAIT_SECONDS = 180
+QR_WAIT_SECONDS = 600
 
 
 class Api:
@@ -114,7 +114,10 @@ def show_qr(api: Api) -> None:
                     "<li>Scan this code (it refreshes by itself)</li></ol><br>"
                     f"<img alt='QR code' src='{res['qr']}'>{code}")))
             if not opened:
-                webbrowser.open("file:///" + page.replace("\\", "/"))
+                if hasattr(os, "startfile"):  # Windows: default browser, also from a background shell
+                    os.startfile(page)
+                else:
+                    webbrowser.open("file://" + page)
                 print(f"QR code opened in your browser ({page}). Scan it from WhatsApp > Linked devices.")
                 opened = True
         time.sleep(10)

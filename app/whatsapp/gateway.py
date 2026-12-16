@@ -124,9 +124,13 @@ def qr() -> Dict[str, Any]:
     {"state": "connecting", "qr": "data:image/png;base64,...", "pairing_code": ...}. A QR is valid for ~40 s;
     call again for a fresh one.
     """
-    ensure_instance()
-    if link_state() == "open":
+    state = link_state()
+    if state == "open":
         return {"state": "open", "number": linked_number()}
+    if state != "connecting":
+        # Only set up while idle: re-registering or reconnecting while the phone is mid-pairing breaks the link
+        ensure_instance()
+    # While 'connecting', Evolution just returns the current QR without touching the connection
     res = requests.get(_url(f"instance/connect/{_name()}"), headers=_headers(), timeout=20)
     res.raise_for_status()
     body = res.json()

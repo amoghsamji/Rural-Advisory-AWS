@@ -67,11 +67,11 @@ if [ -n "$EVOLUTION_API_KEY" ]; then
     -e DATABASE_CONNECTION_CLIENT_NAME=evolution_exchange -e DATABASE_SAVE_DATA_INSTANCE=true \
     -e DATABASE_SAVE_DATA_NEW_MESSAGE=false -e DATABASE_SAVE_MESSAGE_UPDATE=false \
     -e DATABASE_SAVE_DATA_CONTACTS=false -e DATABASE_SAVE_DATA_CHATS=false \
-    -e CACHE_REDIS_ENABLED=false -e CACHE_LOCAL_ENABLED=true -e DEL_INSTANCE=false -e LOG_LEVEL=ERROR,WARN \
+    -e CACHE_REDIS_ENABLED=false -e CACHE_LOCAL_ENABLED=true -e DEL_INSTANCE=false -e LOG_LEVEL=ERROR,WARN,INFO -e LOG_BAILEYS=info \
     -v evolution_instances:/evolution/instances \
     --log-driver awslogs --log-opt awslogs-region="$REGION" --log-opt awslogs-group=/rural-advisor/evolution \
     --log-opt awslogs-create-group=true \
-    evoapicloud/evolution-api:v2.3.7
+    evoapicloud/evolution-api:v2.3.8
   set -x
 fi
 
