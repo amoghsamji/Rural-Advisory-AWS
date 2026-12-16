@@ -197,3 +197,20 @@ def test_gateway_location_set_persisted_and_cleared(evolution):
     assert settings.EVOLUTION_API_URL != tunnel
     gateway.load_location()
     assert gateway.location()["where"] == "server"
+
+
+# 7. Sends ride out a tunnel reconnect (530) but never resend after a read timeout (could duplicate)
+def test_send_retries_while_gateway_unreachable_but_not_after_timeout(evolution):
+    import requests as rq
+    from app.whatsapp import client as wa
+    ok = _reply(201, {"key": {"id": "X"}})
+    down = _reply(530, {})
+    with patch("app.whatsapp.client.time.sleep") as sleep, \
+         patch("app.whatsapp.client.requests.post", side_effect=[down, rq.exceptions.ConnectionError("reset"), ok]) as post:
+        assert wa.send_whatsapp_text("919999999999", "hello") == {"key": {"id": "X"}}
+    assert post.call_count == 3 and [c.args[0] for c in sleep.call_args_list] == [3, 6]
+
+    with patch("app.whatsapp.client.time.sleep"), \
+         patch("app.whatsapp.client.requests.post", side_effect=rq.exceptions.ReadTimeout("slow")) as post:
+        assert wa.send_whatsapp_text("919999999999", "hello")["success"] is False
+    assert post.call_count == 1

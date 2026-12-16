@@ -1,4 +1,5 @@
 import os
+import time
 import base64
 import logging
 import requests
@@ -9,6 +10,28 @@ logger = logging.getLogger("whatsapp_client")
 
 # Voice notes and PDFs: the gateway converts audio before sending, and it may sit behind a tunnel
 MEDIA_TIMEOUT = 60
+
+# Gateway unreachable for a moment (e.g. a tunnel reconnecting): Cloudflare answers 530 / 502-504 and the
+# message never reached the gateway, so it is safe to try again. Read timeouts are NOT retried: the gateway
+# may already have sent the message.
+RETRY_STATUS = {502, 503, 504, 530}
+RETRY_DELAYS = (3, 6, 12)
+
+
+def _post(url: str, payload: Dict[str, Any], timeout: float) -> requests.Response:
+    for attempt in range(len(RETRY_DELAYS) + 1):
+        last = attempt == len(RETRY_DELAYS)
+        try:
+            response = requests.post(url, json=payload, headers=_current_headers(), timeout=timeout)
+        except (requests.exceptions.ConnectionError, requests.exceptions.ConnectTimeout):
+            if last:
+                raise
+            logger.warning(f"WhatsApp gateway unreachable, retrying in {RETRY_DELAYS[attempt]}s")
+        else:
+            if response.status_code not in RETRY_STATUS or last:
+                return response
+            logger.warning(f"WhatsApp gateway answered {response.status_code}, retrying in {RETRY_DELAYS[attempt]}s")
+        time.sleep(RETRY_DELAYS[attempt])
 
 # Determine which provider to use based on configuration
 def _use_evolution() -> bool:
@@ -69,7 +92,7 @@ def send_whatsapp_text(recipient_phone: str, text_body: str) -> Dict[str, Any]:
         }
     try:
         logger.debug(f"Sending WhatsApp text request to {url} with payload: {data}")
-        response = requests.post(url, json=data, headers=_current_headers(), timeout=20)
+        response = _post(url, data, 20)
         response.raise_for_status()
         logger.info(f"Sent WhatsApp text to {recipient_phone}, status: {response.status_code}")
         return response.json()
@@ -115,7 +138,7 @@ def send_whatsapp_buttons(
         }
         try:
             logger.debug(f"Sending WhatsApp buttons to {url}: {data}")
-            response = requests.post(url, json=data, headers=_current_headers(), timeout=12)
+            response = _post(url, data, 12)
             response.raise_for_status()
             logger.info(f"Sent WhatsApp buttons to {recipient_phone}, status: {response.status_code}")
             return response.json()
@@ -153,7 +176,7 @@ def send_whatsapp_list(
         }
         try:
             logger.debug(f"Sending WhatsApp list to {url}: {data}")
-            response = requests.post(url, json=data, headers=_current_headers(), timeout=12)
+            response = _post(url, data, 12)
             response.raise_for_status()
             logger.info(f"Sent WhatsApp list to {recipient_phone}, status: {response.status_code}")
             return response.json()
@@ -187,7 +210,7 @@ def send_whatsapp_poll(
         }
         try:
             logger.debug(f"Sending WhatsApp poll to {url}: {data}")
-            response = requests.post(url, json=data, headers=_current_headers(), timeout=12)
+            response = _post(url, data, 12)
             response.raise_for_status()
             logger.info(f"Sent WhatsApp poll to {recipient_phone}, status: {response.status_code}")
             return response.json()
@@ -254,7 +277,7 @@ def send_whatsapp_document(
         }
 
     try:
-        response = requests.post(url, json=data, headers=_current_headers(), timeout=MEDIA_TIMEOUT)
+        response = _post(url, data, MEDIA_TIMEOUT)
         response.raise_for_status()
         logger.info(f"Sent WhatsApp document to {recipient_phone}: {filename}")
         return response.json()
@@ -285,7 +308,7 @@ def send_whatsapp_voice(
         return {"error": "Meta voice sending not configured", "success": False}
 
     try:
-        response = requests.post(url, json=data, headers=_current_headers(), timeout=MEDIA_TIMEOUT)
+        response = _post(url, data, MEDIA_TIMEOUT)
         response.raise_for_status()
         logger.info(f"Sent WhatsApp voice note to {recipient_phone}")
         return response.json()
@@ -321,7 +344,7 @@ def download_media_bytes(message_data: Any) -> Optional[bytes]:
             }
 
         try:
-            response = requests.post(url, json=payload, headers=_current_headers(), timeout=MEDIA_TIMEOUT)
+            response = _post(url, payload, MEDIA_TIMEOUT)
             response.raise_for_status()
             res_json = response.json()
             b64_str = res_json.get("base64")
