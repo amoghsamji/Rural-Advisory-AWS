@@ -150,6 +150,8 @@ def test_login_page_renders():
     assert "State Channelizing Agency" in response.text
     assert "Sign In" in response.text
     assert "Register Officer" in response.text
+    assert response.headers["cache-control"] == "no-store"
+    assert "demoLogin('admin'" in response.text and "Admin@123" not in response.text
 
 
 def test_stale_cookie_for_deleted_user_does_not_loop():

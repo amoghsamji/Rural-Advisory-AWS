@@ -133,6 +133,7 @@ def _session_user(request: Request, db: Session) -> Optional[models.User]:
 
 
 def _without_stale_cookie(response, request: Request):
+    response.headers["Cache-Control"] = "no-store"  # never serve an old sign-in page after an update
     if request.cookies.get(COOKIE_NAME):
         response.delete_cookie(key=COOKIE_NAME, path="/", httponly=True, samesite="lax")
     return response
