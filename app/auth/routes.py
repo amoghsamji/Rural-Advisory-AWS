@@ -190,6 +190,31 @@ def login(
             detail="This officer account is inactive. Please contact your SCA administrator."
         )
 
+    return _start_session(user, response, request)
+
+
+# Seeded demo accounts the sign-in page can open with one click.
+DEMO_ACCOUNTS = {"officer": "officer.belagavi@sca.gov.in", "admin": "admin@sca.gov.in"}
+
+
+class DemoLoginRequest(BaseModel):
+    account: str
+
+
+@router.post("/demo-login", response_model=Dict[str, Any])
+def demo_login(payload: DemoLoginRequest, response: Response, request: Request, db: Session = Depends(get_db)):
+    """One-click sign-in as a seeded demo account. Turn off with DEMO_QUICK_LOGIN=false."""
+    if not settings.DEMO_QUICK_LOGIN:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="Quick demo login is switched off. Sign in with your email and password.")
+    email = DEMO_ACCOUNTS.get(payload.account)
+    user = crud.get_user_by_email(db, email) if email else None
+    if not user or not user.is_active:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="That demo account is not available.")
+    return _start_session(user, response, request)
+
+
+def _start_session(user: models.User, response: Response, request: Request) -> Dict[str, Any]:
     token = create_access_token({
         "sub": user.id,
         "email": user.email,
@@ -197,10 +222,7 @@ def login(
         "district": user.district,
         "name": user.full_name
     })
-
     _set_auth_cookie(response, token, request)
-
-
     return {
         "status": "success",
         "access_token": token,

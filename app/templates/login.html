@@ -340,10 +340,10 @@
       <div class="demo-bar" id="demo-bar">
         <div class="demo-bar-title">⚡ Instant Demo Access (Pre-seeded):</div>
         <div class="demo-buttons">
-          <button type="button" class="btn-demo" onclick="fillDemo('officer.belagavi@sca.gov.in', 'Officer@123')">
+          <button type="button" class="btn-demo" onclick="demoLogin('officer', this)">
             👤 Belagavi Field Officer
           </button>
-          <button type="button" class="btn-demo" onclick="fillDemo('admin@sca.gov.in', 'Admin@123')">
+          <button type="button" class="btn-demo" onclick="demoLogin('admin', this)">
             🛡️ State Administrator
           </button>
         </div>
@@ -465,13 +465,27 @@
       }
     }
 
-    function fillDemo(email, pwd) {
+    async function demoLogin(account, btn) {
       switchMode('login');
-      document.getElementById('login-email').value = email;
-      document.getElementById('login-password').value = pwd;
       clearError();
-      // Auto submit demo
-      handleLogin(new Event('submit'));
+      document.querySelectorAll('.btn-demo').forEach(b => b.disabled = true);
+      const label = btn.innerHTML;
+      btn.innerHTML = 'Signing in… ⏳';
+      try {
+        const res = await fetch('/auth/demo-login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ account })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Demo login failed');
+        localStorage.setItem('sca_user', JSON.stringify(data.user));
+        window.location.href = '/admin';
+      } catch (err) {
+        showError(err.message);
+        btn.innerHTML = label;
+        document.querySelectorAll('.btn-demo').forEach(b => b.disabled = false);
+      }
     }
 
     function showError(msg) {

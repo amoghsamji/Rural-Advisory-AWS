@@ -176,3 +176,23 @@ def test_applications_and_decisions_require_officer_login():
     anon = TestClient(app)
     assert anon.get("/internal/proposals").status_code == 401
     assert anon.post("/internal/sanction/some-id", json={"field_officer_id": "x", "recommendation": "APPROVE"}).status_code == 401
+
+
+def test_demo_login_buttons_sign_in_without_password(monkeypatch):
+    """The sign-in page's demo buttons open the seeded accounts even when their passwords are random."""
+    from app.config import settings
+    monkeypatch.setattr(settings, "DEMO_QUICK_LOGIN", True)
+    c = TestClient(app)
+    res = c.post("/auth/demo-login", json={"account": "officer"})
+    assert res.status_code == 200 and res.json()["user"]["role"] == "FIELD_OFFICER"
+    assert COOKIE_NAME in res.cookies
+    res = c.post("/auth/demo-login", json={"account": "admin"})
+    assert res.status_code == 200 and res.json()["user"]["role"] == "ADMIN"
+    assert c.get("/internal/bots").json()["can_control"] is True
+    assert c.post("/auth/demo-login", json={"account": "officer.belagavi@sca.gov.in"}).status_code == 404
+
+
+def test_demo_login_can_be_switched_off(monkeypatch):
+    from app.config import settings
+    monkeypatch.setattr(settings, "DEMO_QUICK_LOGIN", False)
+    assert TestClient(app).post("/auth/demo-login", json={"account": "admin"}).status_code == 403

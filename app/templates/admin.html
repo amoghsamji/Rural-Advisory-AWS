@@ -496,7 +496,7 @@ function botCard(key, label) {
   if (!b.configured) note = 'Not configured on the server';
   else if (key === 'whatsapp' && b.link_state && b.link_state !== 'open') note += ' · WhatsApp number not linked (' + esc(b.link_state) + ')';
   if (b.changed_by) note += ` · last changed by ${esc(b.changed_by)}`;
-  const lock = bots.can_control && b.configured ? '' : 'disabled title="Only an administrator can start or stop the bots"';
+  const lock = bots.can_control && b.configured ? '' : 'disabled title="Only the State Administrator can turn the bots on or off"';
   let link = '';
   if (key === 'whatsapp' && bots.can_control && b.can_link)
     link = b.link_state === 'open'
@@ -504,11 +504,11 @@ function botCard(key, label) {
       : `<button class="primary" onclick="openQr()">Link phone (QR)</button>`;
   return `<div class="card bot">
     <div><div class="bot-name"><span class="pulse ${on ? 'on' : 'off'}"></span>${label} bot
-      <span class="badge ${on ? 'green' : 'grey'}" style="margin-left:6px">${on ? 'Running' : 'Stopped'}</span></div>
+      <span class="badge ${on ? 'green' : 'grey'}" style="margin-left:6px">${on ? 'ON' : 'OFF'}</span></div>
       <div class="bot-note">${note}</div></div>
     <div class="bot-actions">${link}
-      <button class="primary" ${on ? 'disabled' : lock} onclick="controlBot('${key}','start')">Start ${label}</button>
-      <button class="danger" ${!on ? 'disabled' : lock} onclick="controlBot('${key}','stop')">Stop ${label}</button>
+      <button class="${on ? 'danger' : 'primary'}" ${lock} onclick="controlBot('${key}','${on ? 'stop' : 'start'}')"
+        aria-pressed="${on}">${on ? `Turn ${label} OFF` : `Turn ${label} ON`}</button>
     </div></div>`;
 }
 function renderBots() {
@@ -516,10 +516,10 @@ function renderBots() {
 }
 async function controlBot(channel, action) {
   const name = channel === 'telegram' ? 'Telegram' : 'WhatsApp';
-  if (action === 'stop' && !confirm(`Stop the ${name} bot? Messages sent while it is stopped will not be answered, even after it is started again.`)) return;
+  if (action === 'stop' && !confirm(`Turn ${name} OFF? Messages sent while it is off will not be answered, even after it is turned on again.`)) return;
   document.querySelectorAll('.bot-actions button').forEach(b => b.disabled = true);
   const res = await fetch(`/internal/bots/${channel}/${action}`, {method: 'POST'});
-  if (res.ok) { bots = {...(await res.json()), can_control: bots.can_control}; toast(`${name} bot ${action === 'start' ? 'started' : 'stopped'}.`); }
+  if (res.ok) { bots = {...(await res.json()), can_control: bots.can_control}; toast(`${name} is now ${action === 'start' ? 'ON' : 'OFF'}.`); }
   else { const e = await res.json().catch(() => ({})); toast(e.detail || `Could not ${action} the ${name} bot (${res.status}).`); }
   renderBots();
 }
@@ -533,7 +533,7 @@ async function refreshQr() {
   if (!res.ok) { state.textContent = body.detail || `Gateway error (${res.status}). Retrying…`; return; }
   if (body.state === 'open') {
     img.innerHTML = '<div style="font-size:48px">✅</div>';
-    state.textContent = `Linked${body.number ? ' to +' + body.number : ''}. Start the WhatsApp bot when you want it to reply.`;
+    state.textContent = `Linked${body.number ? ' to +' + body.number : ''}. Turn WhatsApp ON when you want it to reply.`;
     clearInterval(qrTimer); qrTimer = null; loadBots(); return;
   }
   if (body.qr) img.innerHTML = `<img alt="WhatsApp link QR code" src="${esc(body.qr)}">`;
@@ -549,7 +549,7 @@ async function unlinkWhatsapp() {
   if (!confirm('Unlink the phone from the WhatsApp bot? The bot is switched off, and linking again needs a new QR scan.')) return;
   const res = await fetch('/internal/whatsapp/unlink', {method: 'POST'});
   const body = await res.json().catch(() => ({}));
-  if (res.ok) { bots = {...body, can_control: bots.can_control}; toast('Phone unlinked. WhatsApp bot stopped.'); renderBots(); }
+  if (res.ok) { bots = {...body, can_control: bots.can_control}; toast('Phone unlinked. WhatsApp is OFF.'); renderBots(); }
   else toast(body.detail || `Could not unlink (${res.status}).`);
 }
 

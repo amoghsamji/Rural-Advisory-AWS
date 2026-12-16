@@ -58,6 +58,8 @@ class Settings(BaseSettings):
     AUTH_SECRET_KEY: str = "sca_rural_enterprise_advisor_secret_key_2026_secure"
     # Officer self-registration; switched off on the public deployment (accounts are created by an admin)
     ALLOW_PUBLIC_SIGNUP: bool = True
+    # One-click demo logins on the sign-in page (seeded officer / admin), for judges and evaluators.
+    DEMO_QUICK_LOGIN: bool = True
     # True: never fall back to synthetic benchmarks; unsupported trades return DATA_NOT_AVAILABLE.
     REAL_DATA_ONLY: bool = True
 
