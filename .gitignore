@@ -23,3 +23,4 @@ data/qdrant_db/
 
 # AWS deploy
 deploy/aws/.user-data.rendered.sh
+deploy/aws/.update-params.json

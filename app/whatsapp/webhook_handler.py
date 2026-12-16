@@ -9,6 +9,7 @@ from app.config import settings
 from app.db.session import get_db
 from app.db import crud
 from app import bot_control
+from app.whatsapp import gateway
 from app.dialogue.conversation_state import process_user_query, process_voice_query
 
 logger = logging.getLogger("whatsapp_webhook")
@@ -64,6 +65,11 @@ async def handle_whatsapp_message(
     if settings.WHATSAPP_APP_SECRET and not verify_signature(body_bytes, signature or ""):
         logger.warning("Rejected webhook: Invalid X-Hub-Signature-256")
         return Response(content="Invalid signature", status_code=403)
+
+    # Evolution mode: only the gateway knows the token in the webhook URL it was given (see gateway.webhook_url)
+    if gateway.configured() and not gateway.token_ok(request.query_params.get("token")):
+        logger.warning("Rejected WhatsApp webhook without the gateway token")
+        return Response(content="Forbidden", status_code=403)
 
     try:
         payload = await request.json()

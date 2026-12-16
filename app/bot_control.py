@@ -6,6 +6,9 @@ or the WhatsApp gateway was down) is dropped instead of being answered later:
 - Telegram: polling runs only while the bot is on; on restart, updates older than the restart are skipped.
 - WhatsApp: the webhook ignores messages while the bot is off, and messages timestamped before it came
   online, or older than STALE_AFTER_SECONDS (redelivered after an outage), are ignored.
+
+WhatsApp starts switched OFF: the linked-device gateway answers every private chat of the linked number,
+so it is switched on only when needed (dashboard, or `python scripts/whatsapp.py on`).
 """
 import logging
 import threading
@@ -22,6 +25,7 @@ from app.db.session import engine
 logger = logging.getLogger("bot_control")
 
 CHANNELS = ("telegram", "whatsapp")
+OFF_BY_DEFAULT = ("whatsapp",)
 STALE_AFTER_SECONDS = 120
 
 _PROCESS_STARTED = time.time()
@@ -35,7 +39,7 @@ _telegram_online_since: Optional[float] = None
 def _row(db: Session, channel: str) -> BotControl:
     row = db.get(BotControl, channel)
     if row is None:
-        row = BotControl(channel=channel, enabled=True)
+        row = BotControl(channel=channel, enabled=channel not in OFF_BY_DEFAULT)
         db.add(row)
         db.commit()
         db.refresh(row)
@@ -155,30 +159,26 @@ def stop_telegram(changed_by: Optional[str] = None) -> None:
 
 # ---------- WhatsApp ----------
 def start_whatsapp(changed_by: Optional[str] = None) -> None:
+    from app.whatsapp import gateway
+    if changed_by is not None and gateway.configured():
+        try:  # make sure the gateway delivers messages to us (with the current webhook token)
+            gateway.set_webhook()
+        except Exception as e:
+            logger.warning(f"Could not register the WhatsApp webhook: {e}")
     _set_enabled("whatsapp", True, changed_by)
+    gateway._public_cache.clear()
     logger.info("WhatsApp bot started")
 
 
 def stop_whatsapp(changed_by: Optional[str] = None) -> None:
+    from app.whatsapp import gateway
     _set_enabled("whatsapp", False, changed_by)
+    gateway._public_cache.clear()
     logger.info("WhatsApp bot stopped")
 
 
-def _whatsapp_link_state() -> Optional[str]:
-    """'open' when the WhatsApp number is linked in Evolution API; None if unknown / not configured."""
-    if not (settings.EVOLUTION_API_URL and settings.EVOLUTION_INSTANCE_NAME):
-        return None
-    try:
-        import requests
-        res = requests.get(
-            f"{settings.EVOLUTION_API_URL.rstrip('/')}/instance/connectionState/{settings.EVOLUTION_INSTANCE_NAME}",
-            headers={"apikey": settings.EVOLUTION_API_KEY}, timeout=3)
-        return res.json().get("instance", {}).get("state") if res.ok else None
-    except Exception:
-        return None
-
-
 def status() -> Dict[str, Any]:
+    from app.whatsapp import gateway
     with Session(engine) as db:
         rows = {c: _row(db, c) for c in CHANNELS}
         info = {c: {"changed_at": rows[c].changed_at.isoformat() if rows[c].changed_at else None,
@@ -188,5 +188,6 @@ def status() -> Dict[str, Any]:
                      "configured": bool(settings.TELEGRAM_BOT_TOKEN)},
         "whatsapp": {**info["whatsapp"], "running": is_enabled("whatsapp"),
                      "configured": bool(settings.EVOLUTION_API_URL or settings.WHATSAPP_ACCESS_TOKEN),
-                     "link_state": _whatsapp_link_state()},
+                     "link_state": gateway.link_state(),
+                     "can_link": gateway.configured()},
     }

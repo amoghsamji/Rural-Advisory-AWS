@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gram Udyam Saathi · From a voice note to a bank-ready loan plan</title>
-<meta name="description" content="Voice-first Telegram advisor that turns a rural business idea into a bank-ready Detailed Project Report with PMEGP, MUDRA and SCA scheme matching, in Kannada, Hindi, Telugu, Marathi and English. Built on AWS.">
+<meta name="description" content="Voice-first Telegram and WhatsApp advisor that turns a rural business idea into a bank-ready Detailed Project Report with PMEGP, MUDRA and SCA scheme matching, in Kannada, Hindi, Telugu, Marathi and English. Built on AWS.">
 <meta property="og:title" content="Gram Udyam Saathi">
 <meta property="og:description" content="From a voice note to a bank-ready loan plan, in your own language.">
 <meta name="theme-color" content="#143823">
@@ -46,6 +46,8 @@
   .btn-ghost:hover { background: rgba(255,255,255,.08); }
   .btn.disabled { opacity: .5; pointer-events: none; }
   .btn svg { width: 20px; height: 20px; }
+  .btn-wa { background: #25D366; color: #0B3B1F; box-shadow: 0 6px 20px -6px rgba(37,211,102,.55); }
+  .btn-wa:hover { background: #3BDD78; }
 
   /* ---------- nav ---------- */
   .nav { position: sticky; top: 0; z-index: 50; background: rgba(20,56,35,.92); backdrop-filter: saturate(140%) blur(10px); -webkit-backdrop-filter: saturate(140%) blur(10px); border-bottom: 1px solid rgba(255,255,255,.06); }
@@ -149,6 +151,7 @@
   .channels-line a:hover { color: #fff; }
   .channels-line i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
   .channels-line i.live { background: #5FD38A; box-shadow: 0 0 0 3px rgba(95,211,138,.2); }
+  .channels-line i.ready { background: transparent; border: 2px solid #5FD38A; width: 9px; height: 9px; }
   .channels-line i.pilot { background: var(--marigold); box-shadow: 0 0 0 3px rgba(242,182,50,.2); }
   .channel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 56px; }
   .channel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; }
@@ -160,6 +163,8 @@
   .status { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
   .status.live { background: var(--leaf-soft); color: var(--forest-2); }
   .status.pilot { background: #FCEFC9; color: #7A5205; }
+  .status.ready { background: var(--leaf-soft); color: var(--forest-2); }
+  .channel p.ch-cta { margin-top: 16px; }
   .channel p { margin: 0; color: var(--muted); font-size: 15px; }
   .channel p.next { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 14px; }
   .channel p.next b { color: var(--ink); }
@@ -423,11 +428,12 @@
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.2-8.3c.4-.4-.1-.6-.6-.2L6.1 13 1.2 11.5c-1-.3-1.1-1 .2-1.5L20.5 2.7c.9-.3 1.7.2 1.4 1.6z"/></svg>
           Open on Telegram
         </a>
+        {{WA_HERO_CTA}}
         <a class="btn btn-ghost" href="#aws">See the AWS architecture ↓</a>
       </div>
       <div class="channels-line">
         <span><i class="live"></i>Telegram · live for everyone</span>
-        <a href="#channels"><i class="pilot"></i>WhatsApp · feasibility pilot</a>
+        <a href="#channels"><i class="{{WA_STATUS_CLASS}}"></i>{{WA_LINE}}</a>
       </div>
       <div class="hero-proof">
         <div><b>5</b>languages, voice &amp; text</div>
@@ -493,7 +499,7 @@
     <div class="arch reveal">
       <div class="arch-grid">
         <div class="lane actors">
-          <div class="actor"><div class="e">👩‍🌾</div><b>Entrepreneur</b><span>Telegram · WhatsApp (pilot)</span></div>
+          <div class="actor"><div class="e">👩‍🌾</div><b>Entrepreneur</b><span>Telegram · WhatsApp</span></div>
           <div class="actor"><div class="e">🧑‍💼</div><b>Field officer</b><span>Browser</span>
             <div class="svc apigw" style="margin-top:10px;text-align:left"><div class="mono c-net">API</div><div><b>API Gateway</b><span>HTTPS</span></div></div>
           </div>
@@ -510,7 +516,7 @@
               <div>Qdrant RAG search</div>
               <div>DPR PDF builder</div>
               <div>Officer dashboard</div>
-              <div>WhatsApp gateway (pilot)</div>
+              <div>WhatsApp gateway</div>
               <div>Applications database</div>
             </div>
           </div>
@@ -530,7 +536,7 @@
     <div class="aws-table">
       <div class="svc reveal"><div class="mono c-ai">BR</div><div><b>Amazon Bedrock · Nova Lite</b><span>Understands answers in five languages, extracts details as JSON and writes the advice. Falls back automatically so the bot always answers.</span></div></div>
       <div class="svc reveal"><div class="mono c-voice">PO</div><div><b>Amazon Polly · neural voice Kajal</b><span>Natural spoken replies in Hindi and Indian English, for users who prefer listening to reading.</span></div></div>
-      <div class="svc reveal"><div class="mono c-comp">EC2</div><div><b>Amazon EC2 + Elastic IP</b><span>Always-on host for the Telegram long-poll worker, the vector index and the web app. IMDSv2, encrypted gp3 disk.</span></div></div>
+      <div class="svc reveal"><div class="mono c-comp">EC2</div><div><b>Amazon EC2 + Elastic IP</b><span>Always-on host for the Telegram long-poll worker, the WhatsApp gateway, the vector index and the web app. IMDSv2, encrypted gp3 disk.</span></div></div>
       <div class="svc reveal"><div class="mono c-net">API</div><div><b>Amazon API Gateway</b><span>TLS-secured public endpoint for this site and the officer dashboard.</span></div></div>
       <div class="svc reveal"><div class="mono c-store">S3</div><div><b>Amazon S3</b><span>Private, encrypted archive of every generated DPR. Public access blocked at bucket level.</span></div></div>
       <div class="svc reveal"><div class="mono c-sec">SSM</div><div><b>Systems Manager</b><span>Parameter Store for secrets; Session Manager for shell access, so no SSH port is open.</span></div></div>
@@ -588,7 +594,7 @@
   <div class="wrap">
     <p class="eyebrow">How it works</p>
     <h2 id="how-title">Five steps, one conversation.</h2>
-    <p class="section-lede">No app to install, no forms, no English. Saathi lives in the messaging apps people already use: Telegram today, with WhatsApp in a feasibility pilot.</p>
+    <p class="section-lede">No app to install, no forms, no English. Saathi lives in the messaging apps people already use: Telegram and WhatsApp.</p>
     <div class="steps">
       <div class="stp reveal">
         <div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
@@ -628,9 +634,10 @@
       <div class="channel reveal">
         <div class="ch-head">
           <div class="ch-ico wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s1 2.6 1.1 2.7c.1.2 1.9 2.9 4.6 4 1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.5-.3z"/></svg></div>
-          <div><h3>WhatsApp</h3><span class="status pilot">Feasibility pilot</span></div>
+          <div><h3>WhatsApp</h3><span class="status {{WA_STATUS_CLASS}}">{{WA_STATUS_TEXT}}</span></div>
         </div>
-        <p>The same conversation engine already runs over WhatsApp, through a linked-device gateway hosted on our EC2 server. It proves the flow works end to end on the app most rural users have. The demo number is shared on request.</p>
+        <p>The same conversation runs on WhatsApp, the app most rural users already have: voice notes in five languages, follow-up questions, the DPR PDF and a spoken reply. Messages go through a gateway hosted on our EC2 server, and the channel is switched on for live demos.</p>
+        {{WA_CARD_CTA}}
         <p class="next"><b>Next:</b> move to the official WhatsApp Business Platform (Meta Cloud API or AWS End User Messaging Social). Our webhook already supports the official message format.</p>
       </div>
     </div>
@@ -870,6 +877,7 @@
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.2-8.3c.4-.4-.1-.6-.6-.2L6.1 13 1.2 11.5c-1-.3-1.1-1 .2-1.5L20.5 2.7c.9-.3 1.7.2 1.4 1.6z"/></svg>
           Open on Telegram
         </a>
+        {{WA_HERO_CTA}}
         <a class="btn btn-ghost" href="https://github.com/amoghsamji/Rural-Advisory-AWS" target="_blank" rel="noopener">View the code</a>
       </div>
     </div>
@@ -888,7 +896,7 @@
         <a href="/health">Status</a>
       </nav>
     </div>
-    <p class="disclaimer">The WhatsApp channel is a feasibility pilot running through a linked-device gateway; it is not affiliated with or endorsed by WhatsApp or Meta. Advisory output is guidance, not a loan sanction. Final approval rests with the bank or agency. Example figures above are computed by the finance engine for a sample applicant; actual eligibility depends on verified documents.</p>
+    <p class="disclaimer">The WhatsApp channel runs through a linked-device gateway (Evolution API); it is not affiliated with or endorsed by WhatsApp or Meta. Advisory output is guidance, not a loan sanction. Final approval rests with the bank or agency. Example figures above are computed by the finance engine for a sample applicant; actual eligibility depends on verified documents.</p>
   </div>
 </footer>
 

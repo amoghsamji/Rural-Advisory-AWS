@@ -40,6 +40,10 @@ def offline_tts(monkeypatch):
 @pytest.fixture(autouse=True)
 def setup_test_db():
     init_db()
+    # WhatsApp starts switched off in production; the channel tests expect it on
+    from app import bot_control
+    if not bot_control.is_enabled("whatsapp"):
+        bot_control.start_whatsapp()
     # Mock outbound network calls during automated test suite runs
     with patch("app.telegram.client.send_telegram_text", return_value={"mock": True, "status": "sent"}), \
          patch("app.telegram.client.send_telegram_document", return_value={"mock": True, "status": "sent"}), \

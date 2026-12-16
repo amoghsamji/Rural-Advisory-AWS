@@ -3,6 +3,8 @@
 #
 #   bash deploy/aws/deploy.sh            # create everything and launch the instance
 #   bash deploy/aws/deploy.sh --redeploy # replace the instance with one built from the latest push
+#   bash deploy/aws/deploy.sh --update   # rebuild the latest push on the SAME instance (keeps the database,
+#                                        # the DPRs and the linked WhatsApp phone; --redeploy loses them)
 #
 # Creates (region ap-south-1 by default):
 #   S3 bucket (private, encrypted) for DPR archive
@@ -101,6 +103,38 @@ fi
 log "Security group $SG (HTTP 80 only)"
 
 # ---------- EC2 ----------
+render_user_data() { # out-file
+  tr -d '\r' < "$ROOT/deploy/aws/user-data.sh" | sed -e "s|__REGION__|$REGION|" -e "s|__REPO_URL__|$REPO_URL|" -e "s|__REPO_BRANCH__|$REPO_BRANCH|" \
+      -e "s|__PARAM_PATH__|$PARAM_PATH|" -e "s|__S3_BUCKET__|$BUCKET|" -e "s|__BOT_USERNAME__|$BOT_USERNAME|" \
+      > "$1"
+}
+
+if [ "${1:-}" = "--update" ]; then
+  INSTANCE=$(aws ec2 describe-instances --filters Name=tag:Name,Values="$APP" Name=instance-state-name,Values=running \
+    --query 'Reservations[0].Instances[0].InstanceId' --output text)
+  [ -n "$INSTANCE" ] && [ "$INSTANCE" != "None" ] || { echo "No running instance to update; run without --update."; exit 1; }
+  log "Updating $INSTANCE in place from $REPO_BRANCH (data volumes are kept)"
+  RENDERED="$ROOT/deploy/aws/.user-data.rendered.sh"
+  PARAMS="$ROOT/deploy/aws/.update-params.json"
+  render_user_data "$RENDERED"
+  B64=$(base64 -w0 "$RENDERED")
+  printf '{"commands":["echo %s | base64 -d > /root/rural-advisor-update.sh","bash /root/rural-advisor-update.sh 2>&1 | tail -n 25"],"executionTimeout":["1800"]}' "$B64" > "$PARAMS"
+  CMD=$(aws ssm send-command --instance-ids "$INSTANCE" --document-name AWS-RunShellScript \
+    --comment "rural-advisor in-place update" --parameters "file://$(win_path "$PARAMS")" --query Command.CommandId --output text)
+  rm -f "$RENDERED" "$PARAMS"
+  echo "   SSM command $CMD: pulling and rebuilding (takes a few minutes; the site stays up until the swap)"
+  STATUS=Pending
+  while [ "$STATUS" = Pending ] || [ "$STATUS" = InProgress ] || [ "$STATUS" = Delayed ]; do
+    sleep 15
+    STATUS=$(aws ssm get-command-invocation --command-id "$CMD" --instance-id "$INSTANCE" --query Status --output text 2>/dev/null || echo Pending)
+    echo "   ... $STATUS"
+  done
+  aws ssm get-command-invocation --command-id "$CMD" --instance-id "$INSTANCE" --query StandardOutputContent --output text | tail -n 8
+  [ "$STATUS" = Success ] || { echo "Update failed ($STATUS). Setup log on the box: /var/log/rural-advisor-setup.log"; exit 1; }
+  log "Updated. Live: $(aws apigatewayv2 get-apis --query "Items[?Name=='${APP}'].ApiEndpoint | [0]" --output text)/"
+  exit 0
+fi
+
 EXISTING=$(aws ec2 describe-instances --filters Name=tag:Name,Values="$APP" Name=instance-state-name,Values=pending,running,stopped \
   --query 'Reservations[].Instances[].InstanceId' --output text)
 if [ -n "$EXISTING" ] && [ "${1:-}" != "--redeploy" ]; then
@@ -109,9 +143,7 @@ if [ -n "$EXISTING" ] && [ "${1:-}" != "--redeploy" ]; then
 else
   AMI=$(aws ssm get-parameter --name /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64 --query Parameter.Value --output text)
   USER_DATA="$ROOT/deploy/aws/.user-data.rendered.sh"
-  tr -d '\r' < "$ROOT/deploy/aws/user-data.sh" | sed -e "s|__REGION__|$REGION|" -e "s|__REPO_URL__|$REPO_URL|" -e "s|__REPO_BRANCH__|$REPO_BRANCH|" \
-      -e "s|__PARAM_PATH__|$PARAM_PATH|" -e "s|__S3_BUCKET__|$BUCKET|" -e "s|__BOT_USERNAME__|$BOT_USERNAME|" \
-      > "$USER_DATA"
+  render_user_data "$USER_DATA"
   log "Launching $INSTANCE_TYPE from $AMI"
   INSTANCE=$(aws ec2 run-instances --image-id "$AMI" --instance-type "$INSTANCE_TYPE" \
     --iam-instance-profile Name="$ROLE" --security-group-ids "$SG" \

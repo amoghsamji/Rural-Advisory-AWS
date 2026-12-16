@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     EVOLUTION_API_URL: str = ""
     EVOLUTION_API_KEY: str = ""
     EVOLUTION_INSTANCE_NAME: str = ""
+    # Where Evolution posts incoming messages, as reachable from the Evolution container
+    # (empty: BACKEND_INTERNAL_URL + /webhook/whatsapp). A secret token is appended automatically.
+    EVOLUTION_WEBHOOK_URL: str = ""
 
     # Google Gemini (Free Tier LLM & Multimodal Audio STT)
     GEMINI_API_KEY: str = ""

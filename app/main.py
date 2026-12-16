@@ -143,6 +143,32 @@ def get_login_page(request: Request, db: Session = Depends(get_db)):
             return _without_stale_cookie(HTMLResponse(content=f.read()), request)
     return HTMLResponse(content="<h2>SCA Portal login template loading...</h2>")
 
+WA_ICON = ('<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s1 2.6 1.1 2.7c.1.2 1.9 2.9 4.6 4 1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.5-.3z"/></svg>')
+
+
+def _fill_whatsapp(html: str) -> str:
+    """WhatsApp status on the landing page: an "Open on WhatsApp" button only while the bot is on and linked."""
+    from html import escape
+    try:
+        from app.whatsapp import gateway
+        wa = gateway.public_status()
+    except Exception:
+        wa = {"live": False, "number": None}
+    if wa["live"]:
+        link = escape(f"https://wa.me/{wa['number']}?text=Hi")
+        values = {
+            "WA_STATUS_CLASS": "live", "WA_STATUS_TEXT": "Live now", "WA_LINE": "WhatsApp · live now",
+            "WA_HERO_CTA": f'<a class="btn btn-wa" href="{link}" target="_blank" rel="noopener">{WA_ICON} Open on WhatsApp</a>',
+            "WA_CARD_CTA": f'<p class="ch-cta"><a class="btn btn-wa" href="{link}" target="_blank" rel="noopener">{WA_ICON} Open on WhatsApp</a></p>',
+        }
+    else:
+        values = {"WA_STATUS_CLASS": "ready", "WA_STATUS_TEXT": "Ready · switched on for live demos",
+                  "WA_LINE": "WhatsApp · ready", "WA_HERO_CTA": "", "WA_CARD_CTA": ""}
+    for key, value in values.items():
+        html = html.replace("{{" + key + "}}", value)
+    return html
+
+
 @app.get("/", response_class=HTMLResponse)
 def get_landing_page():
     """Public landing page: what the advisor does, the Telegram entry point, and the AWS architecture."""
@@ -152,6 +178,7 @@ def get_landing_page():
     bot = (settings.TELEGRAM_BOT_USERNAME or "").strip().lstrip("@")
     html = html.replace("{{TELEGRAM_LINK}}", f"https://t.me/{bot}" if bot else "#")
     html = html.replace("{{CTA_CLASS}}", "" if bot else "disabled")
+    html = _fill_whatsapp(html)
     # Every scheme figure on the page comes from the rule files and the latest source check
     from app.web.landing_values import fill_landing
     return HTMLResponse(content=fill_landing(html))
@@ -275,6 +302,40 @@ def control_bot(channel: str, action: str, current_user: models.User = Depends(g
             bot_control.stop_telegram(changed_by=who)
     else:
         (bot_control.start_whatsapp if action == "start" else bot_control.stop_whatsapp)(changed_by=who)
+    return bot_control.status()
+
+
+def _whatsapp_admin(current_user: models.User):
+    from app.whatsapp import gateway
+    if current_user.role != "ADMIN":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only an administrator can link WhatsApp.")
+    if not gateway.configured():
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                            detail="The WhatsApp gateway is not configured on this server (EVOLUTION_* settings).")
+    return gateway
+
+
+@app.get("/internal/whatsapp/qr")
+def whatsapp_qr(current_user: models.User = Depends(get_current_user)):
+    """QR code to link a phone to the WhatsApp gateway (WhatsApp > Linked devices). Admins only."""
+    gateway = _whatsapp_admin(current_user)
+    try:
+        return gateway.qr()
+    except Exception as e:
+        logger.error(f"WhatsApp gateway QR failed: {e}")
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"WhatsApp gateway error: {e}")
+
+
+@app.post("/internal/whatsapp/unlink")
+def whatsapp_unlink(current_user: models.User = Depends(get_current_user)):
+    """Log the linked phone out of the WhatsApp gateway and switch the bot off. Admins only."""
+    from app import bot_control
+    gateway = _whatsapp_admin(current_user)
+    bot_control.stop_whatsapp(changed_by=current_user.email)
+    try:
+        gateway.unlink()
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"WhatsApp gateway error: {e}")
     return bot_control.status()
 
 

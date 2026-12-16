@@ -51,7 +51,8 @@ EVOLUTION_API_KEY=$(grep -E '^EVOLUTION_API_KEY=' .env | cut -d= -f2-)
 set -x
 
 # WhatsApp gateway: Evolution API + its Postgres on a private Docker network (no public port).
-# A phone is linked once by QR code (see deploy/aws/README); the app receives messages at /webhook/whatsapp.
+# A phone is linked by QR code (officer dashboard or `python scripts/whatsapp.py qr`); the gateway posts
+# messages to the app container at http://rural-advisor:8000/webhook/whatsapp over the private network.
 docker network create ra-net 2>/dev/null || true
 if [ -n "$EVOLUTION_API_KEY" ]; then
   docker rm -f evolution-postgres evolution-api 2>/dev/null || true

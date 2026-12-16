@@ -37,7 +37,7 @@ Everything runs in **ap-south-1 (Mumbai)** and deploys with one re-runnable scri
 | Channel | Status |
 |---|---|
 | **Telegram** ([@Rural_Advisor_Bot](https://t.me/Rural_Advisor_Bot)) | Live for everyone: text and voice, 5 languages |
-| **WhatsApp** | Feasibility pilot through a linked-device gateway (Evolution API) on the same EC2 instance. Production will use the official WhatsApp Business Platform. Not affiliated with or endorsed by WhatsApp or Meta. |
+| **WhatsApp** | Ready: the same conversation (text and voice, 5 languages, DPR PDF) through a linked-device gateway (Evolution API) on the same EC2 instance. Switched on for live demos (see [WhatsApp](#whatsapp)). Production will use the official WhatsApp Business Platform. Not affiliated with or endorsed by WhatsApp or Meta. |
 | **Officer portal** (`/admin`) | Live, login required |
 
 ## 🧭 How it works
@@ -76,10 +76,26 @@ Prerequisites: an AWS CLI login, and a local `.env` with `TELEGRAM_BOT_TOKEN` (a
 
 ```bash
 bash deploy/aws/deploy.sh             # creates S3, SSM secrets, IAM role, security group, EC2, Elastic IP, API Gateway
-bash deploy/aws/deploy.sh --redeploy  # replaces the instance with one built from the latest commit
+bash deploy/aws/deploy.sh --update    # rebuilds the latest commit on the same instance (keeps database, DPRs, WhatsApp link)
+bash deploy/aws/deploy.sh --redeploy  # replaces the instance with one built from the latest commit (starts empty)
 ```
 
 The script prints the HTTPS URL. The site is up about 5 minutes later, once the image has built on the instance. Officer passwords are generated into SSM (`/rural-advisor/DEMO_OFFICER_PASSWORD`, `/rural-advisor/DEMO_ADMIN_PASSWORD`).
+
+## <a id="whatsapp"></a>📲 WhatsApp: link a phone, switch it on and off
+
+The WhatsApp bot **starts switched off**: a linked number answers every private chat it receives, so it is on only when you need it. Messages sent while it is off are never answered later.
+
+```bash
+aws login                              # the script reads the admin password from SSM
+python scripts/whatsapp.py qr          # opens the QR in your browser; scan it from WhatsApp > Linked devices
+python scripts/whatsapp.py on          # start answering
+python scripts/whatsapp.py off         # stop
+python scripts/whatsapp.py status      # on/off, and whether a phone is linked
+python scripts/whatsapp.py unlink      # log the phone out (also switches the bot off)
+```
+
+The officer dashboard (`/admin`, admin login) has the same controls: **Link phone (QR)**, **Start / Stop WhatsApp** and **Unlink phone**. While the bot is on and a phone is linked, the website shows an **Open on WhatsApp** button with that number; when it is off, the button disappears. The gateway reaches the app over the private Docker network, and the webhook only accepts posts carrying a secret token derived from `EVOLUTION_API_KEY`.
 
 ## 💻 Run locally
 

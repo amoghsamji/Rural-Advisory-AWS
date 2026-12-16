@@ -12,6 +12,7 @@ services:
       - DATABASE_URL=sqlite:////app/storage/rural_advisor.db
       - QDRANT_URL=http://qdrant:6333
       - EVOLUTION_API_URL=http://evolution-api:8080
+      - EVOLUTION_WEBHOOK_URL=http://app:8000/webhook/whatsapp
       - BACKEND_INTERNAL_URL=http://localhost:8000
       - ALLOW_PUBLIC_SIGNUP=false
     volumes:

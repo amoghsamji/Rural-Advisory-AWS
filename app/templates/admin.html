@@ -99,6 +99,12 @@
   .pulse { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; vertical-align:middle; }
   .pulse.on { background:#3f9a66; } .pulse.off { background:#b8c3c7; }
   @media(max-width:1050px) { .bots { grid-template-columns:1fr; } }
+  .qr-back { position:fixed; inset:0; background:rgba(16,37,29,.55); display:none; align-items:center; justify-content:center; z-index:20; }
+  .qr-box { background:white; border-radius:12px; padding:22px; width:340px; max-width:92vw; text-align:center; }
+  .qr-box h3 { margin:0 0 6px; font-size:16px; }
+  .qr-box ol { text-align:left; font-size:12px; color:#56656b; padding-left:18px; margin:8px 0 12px; line-height:1.6; }
+  .qr-box img { width:260px; height:260px; image-rendering:pixelated; border:1px solid #edf0f1; border-radius:8px; }
+  .qr-state { font-size:12px; color:#829097; margin:10px 0 14px; min-height:16px; }
   .toast { position:fixed; right:20px; bottom:20px; background:#10251d; color:white; padding:12px 16px; border-radius:8px; font-size:13px; display:none; z-index:10; }
   @media(max-width:1050px) { .cards { grid-template-columns:repeat(2,1fr); } .grid { grid-template-columns:1fr; } }
   @media(max-width:760px) {
@@ -164,6 +170,14 @@
   </main>
 </div>
 <div class="toast" id="toast"></div>
+<div class="qr-back" id="qr-back"><div class="qr-box">
+  <h3>Link a phone to the WhatsApp bot</h3>
+  <ol><li>On the phone: WhatsApp → Settings → <b>Linked devices</b> → <b>Link a device</b></li>
+      <li>Scan this code. It refreshes by itself every few seconds.</li></ol>
+  <div id="qr-img"></div>
+  <div class="qr-state" id="qr-state">Asking the gateway for a code…</div>
+  <button onclick="closeQr()">Close</button>
+</div></div>
 <script>
 let apps = [], filter = 'ALL', selectedId = null, currentUser = null, gps = null;
 
@@ -483,11 +497,16 @@ function botCard(key, label) {
   else if (key === 'whatsapp' && b.link_state && b.link_state !== 'open') note += ' · WhatsApp number not linked (' + esc(b.link_state) + ')';
   if (b.changed_by) note += ` · last changed by ${esc(b.changed_by)}`;
   const lock = bots.can_control && b.configured ? '' : 'disabled title="Only an administrator can start or stop the bots"';
+  let link = '';
+  if (key === 'whatsapp' && bots.can_control && b.can_link)
+    link = b.link_state === 'open'
+      ? `<button onclick="unlinkWhatsapp()" title="Log the phone out of the gateway">Unlink phone</button>`
+      : `<button class="primary" onclick="openQr()">Link phone (QR)</button>`;
   return `<div class="card bot">
     <div><div class="bot-name"><span class="pulse ${on ? 'on' : 'off'}"></span>${label} bot
       <span class="badge ${on ? 'green' : 'grey'}" style="margin-left:6px">${on ? 'Running' : 'Stopped'}</span></div>
       <div class="bot-note">${note}</div></div>
-    <div class="bot-actions">
+    <div class="bot-actions">${link}
       <button class="primary" ${on ? 'disabled' : lock} onclick="controlBot('${key}','start')">Start ${label}</button>
       <button class="danger" ${!on ? 'disabled' : lock} onclick="controlBot('${key}','stop')">Stop ${label}</button>
     </div></div>`;
@@ -503,6 +522,35 @@ async function controlBot(channel, action) {
   if (res.ok) { bots = {...(await res.json()), can_control: bots.can_control}; toast(`${name} bot ${action === 'start' ? 'started' : 'stopped'}.`); }
   else { const e = await res.json().catch(() => ({})); toast(e.detail || `Could not ${action} the ${name} bot (${res.status}).`); }
   renderBots();
+}
+
+// ---------- WhatsApp QR linking ----------
+let qrTimer = null;
+async function refreshQr() {
+  const state = document.getElementById('qr-state'), img = document.getElementById('qr-img');
+  const res = await fetch('/internal/whatsapp/qr');
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) { state.textContent = body.detail || `Gateway error (${res.status}). Retrying…`; return; }
+  if (body.state === 'open') {
+    img.innerHTML = '<div style="font-size:48px">✅</div>';
+    state.textContent = `Linked${body.number ? ' to +' + body.number : ''}. Start the WhatsApp bot when you want it to reply.`;
+    clearInterval(qrTimer); qrTimer = null; loadBots(); return;
+  }
+  if (body.qr) img.innerHTML = `<img alt="WhatsApp link QR code" src="${esc(body.qr)}">`;
+  state.textContent = 'Waiting for the scan…' + (body.pairing_code ? ` Or enter code ${body.pairing_code}` : '');
+}
+function openQr() {
+  document.getElementById('qr-back').style.display = 'flex';
+  document.getElementById('qr-img').innerHTML = '';
+  refreshQr(); clearInterval(qrTimer); qrTimer = setInterval(refreshQr, 8000);
+}
+function closeQr() { clearInterval(qrTimer); qrTimer = null; document.getElementById('qr-back').style.display = 'none'; loadBots(); }
+async function unlinkWhatsapp() {
+  if (!confirm('Unlink the phone from the WhatsApp bot? The bot is switched off, and linking again needs a new QR scan.')) return;
+  const res = await fetch('/internal/whatsapp/unlink', {method: 'POST'});
+  const body = await res.json().catch(() => ({}));
+  if (res.ok) { bots = {...body, can_control: bots.can_control}; toast('Phone unlinked. WhatsApp bot stopped.'); renderBots(); }
+  else toast(body.detail || `Could not unlink (${res.status}).`);
 }
 
 document.querySelectorAll('#nav a').forEach(el => el.addEventListener('click', () => {
